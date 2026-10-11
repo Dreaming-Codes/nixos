@@ -21,6 +21,15 @@ in {
       ../../secrets/certs/neuralink-internal-root-ca.crt
     ];
 
+    nix.settings = {
+      extra-substituters = [
+        "https://nix-cache.work.invalid?priority=10"
+      ];
+      extra-trusted-public-keys = [
+        "work-cache-0:REDACTED"
+      ];
+    };
+
     services.tailscale.enable = true;
 
     # Keychron: hidraw access for VIA / Keychron Launcher (vendor 3434).

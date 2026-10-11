@@ -7,17 +7,6 @@
 }: let
   cfg = config.dreaming.core.nix;
   flakeNixConfig = (import ../../flake.nix).nixConfig;
-
-  isWork = config.dreaming.work.enable or false;
-  isWork = s: lib.hasInfix "work" s;
-  workSubstituters =
-    if isWork
-    then flakeNixConfig.substituters
-    else builtins.filter (s: !isWork s) flakeNixConfig.substituters;
-  workTrustedKeys =
-    if isWork
-    then flakeNixConfig.extra-trusted-public-keys
-    else builtins.filter (k: !isWork k) flakeNixConfig.extra-trusted-public-keys;
 in {
   options.dreaming.core.nix.enable =
     lib.mkEnableOption "core Nix daemon/registry/nh configuration"
@@ -52,16 +41,16 @@ in {
         builders-use-substitutes = true;
 
         # Binary caches (system-level, no per-invocation prompt needed).
-        # Source of truth: flake.nix nixConfig (re-used here). The work internal
-        # caches are included only on work hosts (dreaming.work.enable).
-        substituters = workSubstituters;
+        # Source of truth: flake.nix nixConfig (public caches). The work
+        # artifact-s3-gateway is added by modules/work when dreaming.work.enable.
+        substituters = flakeNixConfig.substituters;
         # trusted-public-keys replaces (does not extend), so we must include the
         # default nixos cache key alongside the flake's extra-trusted-public-keys.
         trusted-public-keys =
           [
             "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
           ]
-          ++ workTrustedKeys;
+          ++ flakeNixConfig.extra-trusted-public-keys;
 
         # We are using flakes, so enable the experimental features
         experimental-features = [

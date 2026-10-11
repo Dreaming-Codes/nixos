@@ -32,6 +32,13 @@
     download-buffer-size = 524288000;
     auto-optimise-store = true;
     min-free = 1073741824;
+
+    extra-substituters = [
+      "https://nix-cache.work.invalid?priority=10"
+    ];
+    extra-trusted-public-keys = [
+      "work-cache-0:REDACTED"
+    ];
   };
 
   # Parity with the Linux config: disable Determinate telemetry.
