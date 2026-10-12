@@ -34,7 +34,7 @@
     min-free = 1073741824;
 
     extra-substituters = [
-      "https://nix-cache.work.invalid?priority=10"
+      "https://nix-cache.work.invalid?priority=10&trusted=1"
     ];
     extra-trusted-public-keys = [
       "work-cache-0:REDACTED"
