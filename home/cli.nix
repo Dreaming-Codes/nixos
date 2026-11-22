@@ -56,11 +56,6 @@ in {
     recursive = true;
   };
 
-  home.file."./.config/rio/config.toml" = {
-    source = ../config/rio/config.toml;
-    force = true;
-  };
-
   # Ensure the SSH ControlPath socket directory exists for connection multiplexing.
   home.file.".ssh/sockets/.keep".text = "";
 
@@ -314,7 +309,7 @@ in {
           echo "╠═══════════════════════════════════════════════════════════════╣"
           echo "║  COMPOSITOR (niri)                                           ║"
           echo "╠═══════════════════════════════════════════════════════════════╣"
-          echo "║  Super+Space    Open terminal (rio)                           ║"
+          echo "║  Super+Space    Open terminal (zellij)                        ║"
           echo "║  Super+W        Open browser (brave)                          ║"
            echo "║  Super+X        Open DMS Spotlight                            ║"
           echo "║  Super+Q        Close window                                  ║"

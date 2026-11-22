@@ -249,6 +249,34 @@ pane_frames false
 //
 theme "catppuccin-mocha"
 
+// Desktop terminal window (`zellij terminal`).
+terminal {
+    font "IoskeleyMono Nerd Font Mono"
+    // Points, not pixels: 10.5pt matches the old 14px.
+    font_size 10.5
+    theme {
+        foreground "#e6e0e9"
+        background "#141218"
+        cursor "#F712FF"
+        black "#393A3D"
+        red "#FF1261"
+        green "#2AD947"
+        yellow "#FCBA28"
+        blue "#2D9AFF"
+        magenta "#DD30FF"
+        cyan "#17d5df"
+        white "#E7E7E7"
+        bright_black "#6B6B6B"
+        bright_red "#C55555"
+        bright_green "#AAC474"
+        bright_yellow "#FECA88"
+        bright_blue "#82B8C8"
+        bright_magenta "#C28CB8"
+        bright_cyan "#93D3C3"
+        bright_white "#F8F8F8"
+    }
+}
+
 // The name of the default layout to load on startup
 // Default: "default"
 //

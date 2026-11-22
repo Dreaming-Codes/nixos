@@ -103,7 +103,6 @@ in {
         llmAgents.cursor-agent
         t3code
         t3code.desktop
-        rio
         adw-gtk3
         kdePackages.qt6ct
         libsForQt5.qt5ct
@@ -284,7 +283,7 @@ in {
 
       EDITOR = "hx";
       VISUAL = "hx";
-      TERMINAL = "rio";
+      TERMINAL = "zellij-terminal";
       # Hint Electron apps to use Wayland:
       NIXOS_OZONE_WL = "1";
       GTK_THEME = "adw-gtk3-dark";

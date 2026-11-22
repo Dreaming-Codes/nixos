@@ -5,7 +5,7 @@
     enable = true;
     package = null;
     # Helix theme = "transparent" inherits material_darker syntax but clears
-    # ui.background, so the real bg is Rio (#141218 / #e6e0e9) — not #212121.
+    # ui.background, so the real bg is the terminal's (#141218 / #e6e0e9) — not #212121.
     # nix extension so alejandra can format Nix buffers (helix languages.toml).
     extensions = [
       "material-theme"
@@ -14,7 +14,7 @@
     userSettings = {
       # Enables Helix keybindings (and vim mode as a dependency).
       helix_mode = true;
-      # Match Rio terminal (config/rio/config.toml).
+      # Match the Zellij terminal (config/zellij/config.kdl, `terminal` block).
       buffer_font_family = "IoskeleyMono Nerd Font Mono";
       ui_font_family = "IoskeleyMono Nerd Font Mono";
       buffer_line_height = "standard";
@@ -63,12 +63,12 @@
         # Keep off (already default) so Anthropic non-ZDR models are not used.
         anthropic_retention = false;
       };
-      # Material Darker syntax + Rio terminal surface (what Helix actually shows).
+      # Material Darker syntax + Zellij terminal surface (what Helix actually shows).
       # Default Material Darker comments/muted/line numbers are nearly unreadable.
       theme = "Material Theme Darker";
       theme_overrides."Material Theme Darker" = {
         "background.appearance" = "opaque";
-        # Rio config/rio/config.toml
+        # Zellij terminal theme in config/zellij/config.kdl
         background = "#141218";
         "editor.background" = "#141218";
         "editor.gutter.background" = "#141218";
@@ -87,7 +87,7 @@
         "element.selected" = "#323232";
         "terminal.background" = "#141218";
         "terminal.foreground" = "#e6e0e9";
-        # Helix material_darker text + Rio default fg for UI chrome
+        # Helix material_darker text + terminal fg for UI chrome
         "editor.foreground" = "#b0bec5";
         text = "#e6e0e9";
         "text.muted" = "#90a4ae";

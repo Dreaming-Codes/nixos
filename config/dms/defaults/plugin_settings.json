@@ -31,7 +31,7 @@
   "nixPackageRunner": {
     "enabled": true,
     "runInTerminal": true,
-    "terminal": "rio"
+    "terminal": "zellij-terminal"
   },
   "razerEnergy": {
     "customCpuBoost": 3,

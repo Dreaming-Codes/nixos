@@ -193,8 +193,8 @@ in {
 
   # Configure KDE defaults used by KDE apps outside Plasma.
   home.activation.configureKdeTerminal = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    /run/current-system/sw/bin/kwriteconfig6 --file kdeglobals --group General --key TerminalApplication "rio"
-    /run/current-system/sw/bin/kwriteconfig6 --file kdeglobals --group General --key TerminalService "rio.desktop"
+    /run/current-system/sw/bin/kwriteconfig6 --file kdeglobals --group General --key TerminalApplication "zellij-terminal"
+    /run/current-system/sw/bin/kwriteconfig6 --file kdeglobals --group General --key TerminalService "dev.zellij.Zellij.desktop"
   '';
 
   # rbw SSH agent
@@ -202,7 +202,7 @@ in {
     SSH_AUTH_SOCK = "$XDG_RUNTIME_DIR/rbw/ssh-agent-socket";
     OPENCODE_EXPERIMENTAL = "1";
     OPENCODE_EXPERIMENTAL_PLAN_MODE = "1";
-    TERMINAL = "rio";
+    TERMINAL = "zellij-terminal";
     GTK_THEME = "adw-gtk3-dark";
     QT_QPA_PLATFORMTHEME = "kde";
     QT_QPA_PLATFORMTHEME_QT6 = "kde";
@@ -256,17 +256,6 @@ in {
   home.packages = [
     rbwPinentryKwallet
   ];
-
-  xdg.desktopEntries.rio = {
-    name = "Rio";
-    genericName = "Terminal";
-    exec = "rio";
-    terminal = false;
-    categories = [
-      "System"
-      "TerminalEmulator"
-    ];
-  };
 
   home.file.".config/clangd/config.yaml".source = clangdConfig;
 

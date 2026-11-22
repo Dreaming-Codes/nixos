@@ -1,6 +1,6 @@
 binds {
     Mod+W hotkey-overlay-title="Browser" { spawn "brave"; }
-    Mod+Space hotkey-overlay-title="Terminal" { spawn "rio"; }
+    Mod+Space hotkey-overlay-title="Terminal" { spawn "zellij-terminal"; }
     Mod+X hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
     Mod+C hotkey-overlay-title="Clipboard" { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
     Mod+L hotkey-overlay-title="Lock" { spawn "dms" "ipc" "call" "lock" "lock"; }
