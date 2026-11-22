@@ -181,8 +181,7 @@ in {
 
     zellij = {
       enable = true;
-      enableFishIntegration = true;
-      exitShellOnExit = true;
+      enableFishIntegration = false;
     };
 
     # Shared git config. Host-specific bits (e.g. the libsecret credential
@@ -279,6 +278,12 @@ in {
       generateCompletions = false;
       interactiveShellInit = ''
         set fish_greeting # Disable greeting
+
+        # t3code strips ZELLIJ from terminal env, so match TERM_PROGRAM instead.
+        if test "$TERM" != dumb; and not set -q ZELLIJ; and not contains -- "$TERM_PROGRAM" t3code zed
+          ${lib.getExe config.programs.zellij.package}
+          kill $fish_pid
+        end
 
         # Dimmer direnv output
         set -gx DIRENV_LOG_FORMAT (printf '\033[22m\033[2mdirenv: %%s\033[0m\033[22m')
