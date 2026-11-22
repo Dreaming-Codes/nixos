@@ -32,8 +32,6 @@
       diagnostics.inline.enabled = true;
       use_smartcase_search = true;
       close_on_file_delete = true;
-      # Pretend we're already in Zellij so shell hooks don't nest it in Zed.
-      terminal.env.ZELLIJ = "1";
       terminal.font_family = "IoskeleyMono Nerd Font Mono";
       git.inline_blame.location = "status_bar";
       git.worktree_directory = "~/Documents/worktrees";
