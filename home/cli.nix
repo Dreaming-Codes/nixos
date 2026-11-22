@@ -275,7 +275,8 @@ in {
         set fish_greeting # Disable greeting
 
         # t3code strips ZELLIJ from terminal env, so match TERM_PROGRAM instead.
-        if test "$TERM" != dumb; and not set -q ZELLIJ; and not contains -- "$TERM_PROGRAM" t3code zed
+        # Without a TTY (e.g. t3code's `fish -ilc` env probe) zellij launches its GUI desktop app.
+        if isatty stdin; and isatty stdout; and test "$TERM" != dumb; and not set -q ZELLIJ; and not contains -- "$TERM_PROGRAM" t3code zed
           ${lib.getExe config.programs.zellij.package}
           kill $fish_pid
         end
