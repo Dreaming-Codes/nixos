@@ -197,6 +197,11 @@ in {
     /run/current-system/sw/bin/kwriteconfig6 --file kdeglobals --group General --key TerminalService "dev.zellij.Zellij.desktop"
   '';
 
+  xdg.terminal-exec = {
+    enable = true;
+    settings.default = ["dev.zellij.Zellij.desktop"];
+  };
+
   # rbw SSH agent
   home.sessionVariables = {
     SSH_AUTH_SOCK = "$XDG_RUNTIME_DIR/rbw/ssh-agent-socket";
