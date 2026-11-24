@@ -63,6 +63,17 @@ in {
           dockerManager.enable = true;
           easyEffects.enable = true;
           volumeMixer.enable = true;
+          BrowserWindowPicker = {
+            enable = true;
+            src = lib.fileset.toSource {
+              root = ../../config/dms-plugins/BrowserWindowPicker;
+              fileset = lib.fileset.unions [
+                ../../config/dms-plugins/BrowserWindowPicker/plugin.json
+                ../../config/dms-plugins/BrowserWindowPicker/BrowserWindowPickerDaemon.qml
+                ../../config/dms-plugins/BrowserWindowPicker/order.js
+              ];
+            };
+          };
         }
         // lib.optionalAttrs (config.networking.hostName == "DreamingBlade") {
           RazerEnergy = {

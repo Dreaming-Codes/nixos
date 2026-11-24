@@ -19,6 +19,32 @@
     makeWrapper ${llmAgents.agent-browser}/bin/.agent-browser-wrapped $out/bin/agent-browser \
       --set AGENT_BROWSER_EXECUTABLE_PATH ${pkgs.brave}/bin/brave
   '';
+  # http(s) handler: the BrowserWindowPicker DMS plugin asks which Brave window gets the link.
+  # Without DMS or the plugin, the link opens in Brave as usual.
+  browserPicker = pkgs.symlinkJoin {
+    name = "browser-picker";
+    paths = [
+      (pkgs.writeShellApplication {
+        name = "browser-picker";
+        runtimeInputs = [config.programs.dux-shell.package];
+        text = ''
+          # dms ipc call exits 0 even when the target is missing, so check the reply.
+          if [ "$(dms ipc call browserWindowPicker open "$1" 2>/dev/null)" != ok ]; then
+            exec brave "$1"
+          fi
+        '';
+      })
+      (pkgs.makeDesktopItem {
+        name = "browser-picker";
+        desktopName = "Browser Window Picker";
+        comment = "Choose which Brave window opens a link";
+        exec = "browser-picker %u";
+        icon = "brave-browser";
+        noDisplay = true;
+        mimeTypes = ["x-scheme-handler/http" "x-scheme-handler/https"];
+      })
+    ];
+  };
   signalDesktop = pkgs.symlinkJoin {
     name = "signal-desktop";
     paths = [pkgs.signal-desktop];
@@ -156,7 +182,7 @@ in {
         rustscan
 
         brave
-        inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.browser-picker
+        browserPicker
 
         playerctl
         brightnessctl
