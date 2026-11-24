@@ -1,6 +1,9 @@
 """Fake niri IPC socket: answers Windows/Workspaces/FocusedWindow from a fixture, logs actions.
 
-usage: fake_niri.py SOCKET FIXTURE.json LOG
+usage: fake_niri.py SOCKET FIXTURE.json LOG BRAVE_LOG
+
+Each `--new-window` line the stub brave writes to BRAVE_LOG maps a new Brave window
+(ids from 100) on the focused workspace, as real Brave would.
 """
 
 import json
@@ -9,10 +12,29 @@ import socket
 import sys
 import threading
 
-sock_path, fixture_path, log_path = sys.argv[1:4]
+sock_path, fixture_path, log_path, brave_log = sys.argv[1:5]
 fixture = json.load(open(fixture_path))
 windows = {w["id"]: w for w in fixture["windows"]}
 lock = threading.Lock()
+
+
+def map_new_brave_windows():
+    try:
+        opened = sum("--new-window" in line for line in open(brave_log))
+    except FileNotFoundError:
+        opened = 0
+    workspace = next((ws["id"] for ws in fixture["workspaces"] if ws["is_focused"]), None)
+    for i in range(opened):
+        wid = 100 + i
+        if wid not in windows:
+            windows[wid] = {
+                **next(iter(fixture["windows"])),
+                "id": wid,
+                "title": "New Brave window",
+                "app_id": "brave-browser",
+                "workspace_id": workspace,
+                "is_focused": False,
+            }
 
 
 def focused():
@@ -20,6 +42,7 @@ def focused():
 
 
 def answer(request):
+    map_new_brave_windows()
     if request == "Windows":
         return {"Windows": list(windows.values())}
     if request == "Workspaces":

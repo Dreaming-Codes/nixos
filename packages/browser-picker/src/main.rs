@@ -2,6 +2,7 @@ mod niri;
 mod order;
 
 use std::cell::Cell;
+use std::collections::HashSet;
 use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
@@ -20,6 +21,9 @@ use order::{Menu, Row, Target};
 /// Chromium opens new tabs in the window it last saw activated; give it time to notice.
 const SETTLE_DELAY: Duration = Duration::from_millis(100);
 const FOCUS_TIMEOUT: Duration = Duration::from_millis(500);
+/// Long enough for a cold Brave start to map its first window.
+const NEW_WINDOW_TIMEOUT: Duration = Duration::from_secs(10);
+const POLL: Duration = Duration::from_millis(50);
 
 const WIDTH: f32 = 480.;
 const MAX_HEIGHT: f32 = 420.;
@@ -63,24 +67,47 @@ fn brave(args: &[&str]) -> Command {
     cmd
 }
 
-fn launch(url: &str, target: Target) {
-    let mut cmd = match target {
-        Target::NewWindow => brave(&["--new-window", url]),
-        Target::Window(id) => {
-            let deadline = Instant::now() + FOCUS_TIMEOUT;
-            while niri::focused_window().ok().flatten() != Some(id) && Instant::now() < deadline {
-                sleep(Duration::from_millis(10));
-            }
-            sleep(SETTLE_DELAY);
-            brave(&[url])
-        }
-    };
+fn brave_ids() -> HashSet<u64> {
+    niri::windows()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|w| w.app_id.as_deref() == Some(order::BRAVE_APP_ID))
+        .map(|w| w.id)
+        .collect()
+}
+
+fn spawn(mut cmd: Command) {
     let _ = cmd
         .process_group(0)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
+}
+
+fn launch(url: &str, target: Target) {
+    match target {
+        Target::NewWindow => {
+            let before = brave_ids();
+            spawn(brave(&["--new-window", url]));
+            let deadline = Instant::now() + NEW_WINDOW_TIMEOUT;
+            while Instant::now() < deadline {
+                if let Some(&id) = brave_ids().difference(&before).next() {
+                    let _ = niri::focus(id);
+                    return;
+                }
+                sleep(POLL);
+            }
+        }
+        Target::Window(id) => {
+            let deadline = Instant::now() + FOCUS_TIMEOUT;
+            while niri::focused_window().ok().flatten() != Some(id) && Instant::now() < deadline {
+                sleep(Duration::from_millis(10));
+            }
+            sleep(SETTLE_DELAY);
+            spawn(brave(&[url]));
+        }
+    }
 }
 
 struct Picker {
@@ -223,14 +250,14 @@ fn main() {
         eprintln!("usage: browser-picker <url>");
         std::process::exit(2);
     };
-    let state = niri::state().ok();
-    let menu = state
-        .as_ref()
-        .map(|s| order::menu(&s.windows, &s.workspaces, s.focused))
-        .filter(|m| m.selectable.len() > 1);
-    let (Some(menu), Some(state)) = (menu, state) else {
+    let Ok(state) = niri::state() else {
         open_plain(&url);
     };
+    let menu = order::menu(&state.windows, &state.workspaces, state.focused);
+    if menu.selectable.len() == 1 {
+        launch(&url, Target::NewWindow);
+        return;
+    }
     let source = state.focused;
     let origin = Origin {
         window: source,

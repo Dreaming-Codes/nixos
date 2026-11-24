@@ -18,11 +18,15 @@ fn unexpected(response: Response) -> io::Error {
     io::Error::other(format!("unexpected niri response: {response:?}"))
 }
 
+pub fn windows() -> io::Result<Vec<Window>> {
+    match send(Request::Windows)? {
+        Response::Windows(windows) => Ok(windows),
+        other => Err(unexpected(other)),
+    }
+}
+
 pub fn state() -> io::Result<State> {
-    let windows = match send(Request::Windows)? {
-        Response::Windows(windows) => windows,
-        other => return Err(unexpected(other)),
-    };
+    let windows = windows()?;
     let workspaces = match send(Request::Workspaces)? {
         Response::Workspaces(workspaces) => workspaces,
         other => return Err(unexpected(other)),

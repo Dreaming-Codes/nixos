@@ -45,7 +45,7 @@ scenario() {
   : >"$out/$name.actions"
   rm -f "$out/brave.log"
   export NIRI_SOCKET="$out/$name.sock"
-  python3 -I "$here/fake_niri.py" "$NIRI_SOCKET" "$here/$fixture" "$out/$name.actions" &
+  python3 -I "$here/fake_niri.py" "$NIRI_SOCKET" "$here/$fixture" "$out/$name.actions" "$out/brave.log" &
   local niri=$!
   until [ -S "$NIRI_SOCKET" ]; do sleep 0.1; done
   "$picker" "https://example.com/some/long/path?with=query&and=more" >"$out/$name.log" 2>&1 &
@@ -78,9 +78,9 @@ scenario confirm fixture.json -k Down -s 300 -k Down -s 300 -k Up -s 300 -k Retu
 check "confirm focus sequence" "1 2 3 2 2" "$(ids "$out/confirm.actions")"
 check "confirm brave argv" "https://example.com/some/long/path?with=query&and=more" "$(cat "$out/brave.log" 2>/dev/null)"
 
-# Up from the default reaches New window; Enter opens a new window and refocuses the source.
+# Up from the default reaches New window; Enter refocuses the source, opens a new window and focuses it.
 scenario new-window fixture.json -k Up -s 300 -k Up -s 300 -k Return
-check "new-window focus sequence" "1 10 10" "$(ids "$out/new-window.actions")"
+check "new-window focus sequence" "1 10 10 100" "$(ids "$out/new-window.actions")"
 check "new-window brave argv" "--new-window https://example.com/some/long/path?with=query&and=more" "$(cat "$out/brave.log" 2>/dev/null)"
 
 scenario cancel fixture.json -k Down -s 300 -k Escape
@@ -90,12 +90,12 @@ check "cancel opens nothing" "" "$(cat "$out/brave.log" 2>/dev/null)"
 # Nothing focused on an empty workspace: New window is the default and returns to that
 # workspace after previewing a window elsewhere.
 scenario no-source fixture-no-source.json -k Down -s 300 -k Up -s 300 -k Return
-check "no-source focus sequence" "ws1 4 ws1 ws1" "$(ids "$out/no-source.actions")"
+check "no-source focus sequence" "ws1 4 ws1 ws1 100" "$(ids "$out/no-source.actions")"
 check "no-source brave argv" "--new-window https://example.com/some/long/path?with=query&and=more" "$(cat "$out/brave.log" 2>/dev/null)"
 
 scenario no-brave fixture-no-brave.json
-check "no-brave focus sequence" "" "$(ids "$out/no-brave.actions")"
-check "no-brave execs brave directly" "https://example.com/some/long/path?with=query&and=more" "$(cat "$out/brave.log" 2>/dev/null)"
+check "no-brave focus sequence" "100" "$(ids "$out/no-brave.actions")"
+check "no-brave opens a new window" "--new-window https://example.com/some/long/path?with=query&and=more" "$(cat "$out/brave.log" 2>/dev/null)"
 
 echo "artifacts: $out"
 exit $fail
