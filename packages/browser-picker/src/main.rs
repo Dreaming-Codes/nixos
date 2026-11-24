@@ -30,14 +30,31 @@ const PADDING: f32 = 6.;
 
 actions!(picker, [Up, Down, Confirm, Cancel]);
 
-fn focus_for(target: Target, source: Option<u64>) {
-    let id = match target {
-        Target::Window(id) => Some(id),
-        Target::NewWindow => source,
+/// Where the link was opened from; `NewWindow` and cancel return here.
+#[derive(Clone, Copy)]
+struct Origin {
+    window: Option<u64>,
+    workspace: Option<u64>,
+}
+
+fn focus_for(target: Target, origin: Origin) {
+    let _ = match (target, origin) {
+        (Target::Window(id), _)
+        | (
+            Target::NewWindow,
+            Origin {
+                window: Some(id), ..
+            },
+        ) => niri::focus(id),
+        (
+            Target::NewWindow,
+            Origin {
+                workspace: Some(id),
+                ..
+            },
+        ) => niri::focus_workspace(id),
+        (Target::NewWindow, _) => Ok(()),
     };
-    if let Some(id) = id {
-        let _ = niri::focus(id);
-    }
 }
 
 fn brave(args: &[&str]) -> Command {
@@ -69,7 +86,7 @@ fn launch(url: &str, target: Target) {
 struct Picker {
     menu: Menu,
     selected: usize,
-    source: Option<u64>,
+    origin: Origin,
     url: String,
     outcome: Rc<Cell<Option<Target>>>,
     focus: FocusHandle,
@@ -83,7 +100,7 @@ impl Picker {
             return;
         }
         self.selected = selected;
-        focus_for(self.menu.target(selected), self.source);
+        focus_for(self.menu.target(selected), self.origin);
         self.scroll.scroll_to_item(self.menu.selectable[selected]);
         cx.notify();
     }
@@ -215,6 +232,10 @@ fn main() {
         open_plain(&url);
     };
     let source = state.focused;
+    let origin = Origin {
+        window: source,
+        workspace: state.focused_workspace,
+    };
     let outcome = Rc::new(Cell::new(None));
 
     let picker_outcome = outcome.clone();
@@ -260,11 +281,11 @@ fn main() {
                     })
                     .detach();
                     let selected = menu.default;
-                    focus_for(menu.target(selected), source);
+                    focus_for(menu.target(selected), origin);
                     Picker {
                         menu,
                         selected,
-                        source,
+                        origin,
                         url: picker_url,
                         outcome: picker_outcome,
                         focus,
@@ -281,9 +302,9 @@ fn main() {
 
     match outcome.get() {
         Some(target) => {
-            focus_for(target, source);
+            focus_for(target, origin);
             launch(&url, target);
         }
-        None => focus_for(Target::NewWindow, source),
+        None => focus_for(Target::NewWindow, origin),
     }
 }

@@ -64,7 +64,14 @@ scenario() {
   kill "$niri"
 }
 
-ids() { python3 -c 'import json,sys; print(" ".join(str(json.loads(l)["FocusWindow"]["id"]) for l in open(sys.argv[1])))' "$1"; }
+# FocusWindow logs as "<id>", FocusWorkspace as "ws<id>".
+ids() {
+  python3 -c '
+import json, sys
+def fmt(a):
+    return str(a["FocusWindow"]["id"]) if "FocusWindow" in a else "ws%d" % a["FocusWorkspace"]["reference"]["Id"]
+print(" ".join(fmt(json.loads(l)) for l in open(sys.argv[1])))' "$1"
+}
 
 # Default is Brave 1 (left, distance 1). Down 2, Down 3, Up 2, Enter on 2.
 scenario confirm fixture.json -k Down -s 300 -k Down -s 300 -k Up -s 300 -k Return
@@ -79,6 +86,12 @@ check "new-window brave argv" "--new-window https://example.com/some/long/path?w
 scenario cancel fixture.json -k Down -s 300 -k Escape
 check "cancel focus sequence" "1 2 10" "$(ids "$out/cancel.actions")"
 check "cancel opens nothing" "" "$(cat "$out/brave.log" 2>/dev/null)"
+
+# Nothing focused on an empty workspace: New window is the default and returns to that
+# workspace after previewing a window elsewhere.
+scenario no-source fixture-no-source.json -k Down -s 300 -k Up -s 300 -k Return
+check "no-source focus sequence" "ws1 4 ws1 ws1" "$(ids "$out/no-source.actions")"
+check "no-source brave argv" "--new-window https://example.com/some/long/path?with=query&and=more" "$(cat "$out/brave.log" 2>/dev/null)"
 
 scenario no-brave fixture-no-brave.json
 check "no-brave focus sequence" "" "$(ids "$out/no-brave.actions")"
