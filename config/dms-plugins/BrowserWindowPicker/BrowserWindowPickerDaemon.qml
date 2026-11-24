@@ -1,0 +1,334 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.Common
+import qs.Services
+import qs.Widgets
+import qs.Modals.Common
+import qs.Modals.DLauncherV2.Components
+import "order.js" as Order
+
+Item {
+    id: root
+
+    property string pluginId: ""
+    property var pluginService: null
+
+    // Chromium opens new tabs in the window it last saw activated; give it time to notice.
+    readonly property int settleDelayMs: 100
+    readonly property int focusTimeoutMs: 500
+    // Long enough for a cold Brave start to map its first window.
+    readonly property int newWindowTimeoutMs: 10000
+
+    property string url: ""
+    property var menu: null
+    property int selected: 0
+    // Where the link was opened from; New window and cancel return here.
+    property var origin: ({
+            window: null,
+            workspace: null
+        })
+    // The confirmed row; null when the picker closes any other way.
+    property var chosen: null
+    property bool showing: false
+
+    property var focusWait: null
+    property var braveBefore: []
+
+    readonly property var newWindowRow: ({
+            kind: "new"
+        })
+
+    function selectedRow() {
+        return menu.rows[menu.selectable[selected]];
+    }
+
+    function focusFor(row) {
+        if (row.kind === "window")
+            NiriService.focusWindow(row.id);
+        else if (origin.window !== null)
+            NiriService.focusWindow(origin.window);
+        else if (origin.workspace !== null)
+            NiriService.switchToWorkspace(origin.workspace);
+    }
+
+    function select(index) {
+        const clamped = Math.max(0, Math.min(index, menu.selectable.length - 1));
+        if (clamped === selected)
+            return;
+        selected = clamped;
+        focusFor(selectedRow());
+    }
+
+    function confirm() {
+        chosen = selectedRow();
+        modal.close();
+    }
+
+    function braveIds() {
+        return NiriService.windows.filter(Order.isBrave).map(w => w.id);
+    }
+
+    function launchBrave(args) {
+        const entry = DesktopEntries.heuristicLookup(Order.BRAVE_APP_ID);
+        if (entry)
+            SessionService.launchDesktopEntry(entry, false, args);
+        else
+            Quickshell.execDetached(["brave"].concat(args));
+    }
+
+    function openNewWindow(url) {
+        braveBefore = braveIds();
+        newWindowTimeout.restart();
+        launchBrave(["--new-window", url]);
+    }
+
+    function openInWindow(id, url) {
+        focusWait = {
+            id: id,
+            url: url
+        };
+        focusTimeout.restart();
+        checkFocusWait();
+    }
+
+    function checkFocusWait() {
+        if (!focusTimeout.running)
+            return;
+        if (NiriService.windows.some(w => w.id === focusWait.id && w.is_focused)) {
+            focusTimeout.stop();
+            settle.restart();
+        }
+    }
+
+    function checkNewWindow() {
+        if (!newWindowTimeout.running)
+            return;
+        const opened = NiriService.windows.find(w => Order.isBrave(w) && !braveBefore.includes(w.id));
+        if (!opened)
+            return;
+        newWindowTimeout.stop();
+        NiriService.focusWindow(opened.id);
+    }
+
+    function finish() {
+        showing = false;
+        const row = chosen ?? newWindowRow;
+        focusFor(row);
+        if (!chosen)
+            return;
+        if (row.kind === "window")
+            openInWindow(row.id, url);
+        else
+            openNewWindow(url);
+    }
+
+    function handleKey(event) {
+        const ctrl = event.modifiers & Qt.ControlModifier;
+        if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_P))
+            select(selected - 1);
+        else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || (ctrl && event.key === Qt.Key_N))
+            select(selected + 1);
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+            confirm();
+        else
+            return;
+        event.accepted = true;
+    }
+
+    Timer {
+        id: focusTimeout
+        interval: root.focusTimeoutMs
+        onTriggered: settle.restart()
+    }
+
+    Timer {
+        id: settle
+        interval: root.settleDelayMs
+        onTriggered: root.launchBrave([root.focusWait.url])
+    }
+
+    Timer {
+        id: newWindowTimeout
+        interval: root.newWindowTimeoutMs
+    }
+
+    Connections {
+        target: NiriService
+        function onWindowsChanged() {
+            root.checkFocusWait();
+            root.checkNewWindow();
+        }
+    }
+
+    IpcHandler {
+        target: "browserWindowPicker"
+
+        // browser-picker opens the link in Brave itself unless this answers "ok".
+        function open(url: string): string {
+            if (!CompositorService.isNiri) {
+                root.launchBrave([url]);
+                return "ok";
+            }
+            // Focus now follows the preview, so keep the origin and menu of the open picker.
+            if (root.showing) {
+                root.url = url;
+                return "ok";
+            }
+            const windows = NiriService.windows;
+            const workspaces = Object.values(NiriService.workspaces);
+            const focused = windows.find(w => w.is_focused);
+            const focusedWorkspace = workspaces.find(ws => ws.is_focused);
+            const menu = Order.menu(windows, workspaces, focused ? focused.id : null);
+            if (menu.selectable.length === 1) {
+                root.openNewWindow(url);
+                return "ok";
+            }
+            root.url = url;
+            root.origin = {
+                window: focused ? focused.id : null,
+                workspace: focusedWorkspace ? focusedWorkspace.id : null
+            };
+            root.chosen = null;
+            root.showing = true;
+            root.menu = menu;
+            root.selected = menu.default;
+            root.focusFor(root.selectedRow());
+            modal.open();
+            return "ok";
+        }
+    }
+
+    DModal {
+        id: modal
+
+        readonly property real rowsHeight: {
+            if (!root.menu)
+                return 0;
+            return root.menu.rows.reduce((h, row, i) => h + (row.kind === "header" ? LauncherMetrics.sectionHeight : LauncherMetrics.rowHeight) + (i > 0 ? LauncherMetrics.rowGap : 0), 0);
+        }
+
+        layerNamespace: "dms:browser-window-picker"
+        showBackground: false
+        modalWidth: 520
+        modalHeight: Theme.spacingM * 2 + LauncherMetrics.sectionHeight + Theme.spacingS + Math.min(rowsHeight, LauncherMetrics.maxVisibleRows * (LauncherMetrics.rowHeight + LauncherMetrics.rowGap))
+        onBackgroundClicked: close()
+        onShouldBeVisibleChanged: {
+            if (!shouldBeVisible && root.showing)
+                root.finish();
+        }
+
+        content: Component {
+            FocusScope {
+                anchors.fill: parent
+                focus: true
+                Keys.onPressed: event => root.handleKey(event)
+
+                Connections {
+                    target: root
+                    function onSelectedChanged() {
+                        if (root.menu)
+                            list.positionViewAtIndex(root.menu.selectable[root.selected], ListView.Contain);
+                    }
+                }
+
+                Row {
+                    id: urlRow
+                    x: Theme.spacingM
+                    y: Theme.spacingM
+                    width: parent.width - Theme.spacingM * 2
+                    height: LauncherMetrics.sectionHeight
+                    spacing: Theme.spacingS
+
+                    DankIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "link"
+                        size: Theme.iconSizeSmall
+                        color: Theme.primary
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - Theme.iconSizeSmall - parent.spacing
+                        text: root.url
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: Theme.surfaceTextMedium
+                        elide: Text.ElideMiddle
+                    }
+                }
+
+                ListView {
+                    id: list
+                    x: Theme.spacingM
+                    anchors.top: urlRow.bottom
+                    anchors.topMargin: Theme.spacingS
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: Theme.spacingM
+                    width: parent.width - Theme.spacingM * 2
+                    clip: true
+                    spacing: LauncherMetrics.rowGap
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: root.menu ? root.menu.rows : []
+
+                    delegate: Item {
+                        id: delegate
+
+                        required property var modelData
+                        required property int index
+                        readonly property bool isHeader: modelData.kind === "header"
+                        readonly property int position: root.menu ? root.menu.selectable.indexOf(index) : -1
+                        readonly property var previous: index > 0 ? root.menu.rows[index - 1] : null
+                        readonly property var next: root.menu ? root.menu.rows[index + 1] ?? null : null
+
+                        width: ListView.view.width
+                        height: isHeader ? LauncherMetrics.sectionHeight : LauncherMetrics.rowHeight
+
+                        Row {
+                            visible: delegate.isHeader
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: LauncherMetrics.headerInset
+                            spacing: Theme.spacingS
+
+                            DankIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: "desktop_windows"
+                                size: Theme.iconSizeSmall
+                                color: Theme.primary
+                            }
+
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: delegate.modelData.label ?? ""
+                                font.pixelSize: Theme.fontSizeSmall
+                                font.weight: Theme.fontWeightMedium
+                                color: Theme.primary
+                            }
+                        }
+
+                        LauncherRow {
+                            visible: !delegate.isHeader
+                            showDescription: false
+                            firstInGroup: !delegate.previous || delegate.previous.kind !== "window"
+                            lastInGroup: delegate.modelData.kind === "new" || !delegate.next || delegate.next.kind !== "window"
+                            isSelected: delegate.position === root.selected
+                            item: delegate.modelData.kind === "new" ? {
+                                name: I18n.tr("New window"),
+                                icon: "add",
+                                iconType: "material"
+                            } : {
+                                name: delegate.modelData.title ?? "",
+                                icon: Order.BRAVE_APP_ID,
+                                iconType: "image"
+                            }
+                            onPointerMoved: root.select(delegate.position)
+                            onClicked: {
+                                root.select(delegate.position);
+                                root.confirm();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
