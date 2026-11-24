@@ -156,6 +156,7 @@ in {
         rustscan
 
         brave
+        inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.browser-picker
 
         playerctl
         brightnessctl

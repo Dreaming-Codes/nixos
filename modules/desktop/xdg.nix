@@ -18,8 +18,8 @@ in {
       enable = true;
       defaultApplications = {
         "application/pdf" = "brave-browser.desktop";
-        "x-scheme-handler/http" = "brave-browser.desktop";
-        "x-scheme-handler/https" = "brave-browser.desktop";
+        "x-scheme-handler/http" = "browser-picker.desktop";
+        "x-scheme-handler/https" = "browser-picker.desktop";
         "text/html" = "brave-browser.desktop";
       };
     };
