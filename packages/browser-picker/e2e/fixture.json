@@ -1,0 +1,206 @@
+{
+ "windows": [
+  {
+   "id": 10,
+   "title": "terminal",
+   "app_id": "kitty",
+   "pid": null,
+   "workspace_id": 1,
+   "is_focused": true,
+   "is_floating": false,
+   "is_urgent": false,
+   "layout": {
+    "pos_in_scrolling_layout": [
+     2,
+     1
+    ],
+    "tile_size": [
+     800.0,
+     600.0
+    ],
+    "window_size": [
+     800,
+     600
+    ],
+    "tile_pos_in_workspace_view": null,
+    "window_offset_in_tile": [
+     0.0,
+     0.0
+    ]
+   },
+   "focus_timestamp": null
+  },
+  {
+   "id": 1,
+   "title": "GitHub - left of terminal",
+   "app_id": "brave-browser",
+   "pid": null,
+   "workspace_id": 1,
+   "is_focused": false,
+   "is_floating": false,
+   "is_urgent": false,
+   "layout": {
+    "pos_in_scrolling_layout": [
+     1,
+     1
+    ],
+    "tile_size": [
+     800.0,
+     600.0
+    ],
+    "window_size": [
+     800,
+     600
+    ],
+    "tile_pos_in_workspace_view": null,
+    "window_offset_in_tile": [
+     0.0,
+     0.0
+    ]
+   },
+   "focus_timestamp": null
+  },
+  {
+   "id": 2,
+   "title": "Docs - right of terminal",
+   "app_id": "brave-browser",
+   "pid": null,
+   "workspace_id": 1,
+   "is_focused": false,
+   "is_floating": false,
+   "is_urgent": false,
+   "layout": {
+    "pos_in_scrolling_layout": [
+     3,
+     1
+    ],
+    "tile_size": [
+     800.0,
+     600.0
+    ],
+    "window_size": [
+     800,
+     600
+    ],
+    "tile_pos_in_workspace_view": null,
+    "window_offset_in_tile": [
+     0.0,
+     0.0
+    ]
+   },
+   "focus_timestamp": null
+  },
+  {
+   "id": 3,
+   "title": "Mail - two columns right",
+   "app_id": "brave-browser",
+   "pid": null,
+   "workspace_id": 1,
+   "is_focused": false,
+   "is_floating": false,
+   "is_urgent": false,
+   "layout": {
+    "pos_in_scrolling_layout": [
+     4,
+     1
+    ],
+    "tile_size": [
+     800.0,
+     600.0
+    ],
+    "window_size": [
+     800,
+     600
+    ],
+    "tile_pos_in_workspace_view": null,
+    "window_offset_in_tile": [
+     0.0,
+     0.0
+    ]
+   },
+   "focus_timestamp": null
+  },
+  {
+   "id": 5,
+   "title": "PWA must not show",
+   "app_id": "brave-mjoklplbddabcmpepnokjaffbmgbkkgg-Default",
+   "pid": null,
+   "workspace_id": 1,
+   "is_focused": false,
+   "is_floating": false,
+   "is_urgent": false,
+   "layout": {
+    "pos_in_scrolling_layout": [
+     5,
+     1
+    ],
+    "tile_size": [
+     800.0,
+     600.0
+    ],
+    "window_size": [
+     800,
+     600
+    ],
+    "tile_pos_in_workspace_view": null,
+    "window_offset_in_tile": [
+     0.0,
+     0.0
+    ]
+   },
+   "focus_timestamp": null
+  },
+  {
+   "id": 4,
+   "title": "Other workspace window",
+   "app_id": "brave-browser",
+   "pid": null,
+   "workspace_id": 2,
+   "is_focused": false,
+   "is_floating": false,
+   "is_urgent": false,
+   "layout": {
+    "pos_in_scrolling_layout": [
+     1,
+     1
+    ],
+    "tile_size": [
+     800.0,
+     600.0
+    ],
+    "window_size": [
+     800,
+     600
+    ],
+    "tile_pos_in_workspace_view": null,
+    "window_offset_in_tile": [
+     0.0,
+     0.0
+    ]
+   },
+   "focus_timestamp": null
+  }
+ ],
+ "workspaces": [
+  {
+   "id": 1,
+   "idx": 1,
+   "name": null,
+   "output": "HEADLESS-1",
+   "is_urgent": false,
+   "is_active": true,
+   "is_focused": true,
+   "active_window_id": 10
+  },
+  {
+   "id": 2,
+   "idx": 2,
+   "name": "web",
+   "output": "HEADLESS-1",
+   "is_urgent": false,
+   "is_active": false,
+   "is_focused": false,
+   "active_window_id": 4
+  }
+ ]
+}
