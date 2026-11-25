@@ -1,12 +1,24 @@
-// Prints AGY_LLM_GATEWAY_MODELS for the Antigravity CLI: the default model,
-// then the other CLIProxyAPI models with its prefix. The first entry is
-// Antigravity's default model.
+// Prints AGY_LLM_GATEWAY_MODELS for the Antigravity CLI: one entry per
+// reasoning effort of each model. The first entry is Antigravity's default
+// model, so the first model's default effort leads.
 //
-// usage: bun agy.ts <default model>
-import { fetchModels, providers } from "./catalog.ts"
+// Antigravity offers reasoning efforts only for models listed once per effort
+// as "<id>-<effort>", and the patched CPA reads that id as "<id>(<effort>)".
+//
+// usage: bun agy.ts <model>...
+import { fetchModels } from "./catalog.ts"
 
-const defaultModel = process.argv[2]
-const provider = providers[defaultModel.split("/")[0] as keyof typeof providers]
-const others = (await fetchModels()).filter((m) => m.provider === provider && m.id !== defaultModel).map((m) => m.id)
-// Antigravity drops gateway models past 32.
-console.log([defaultModel, ...others].slice(0, 32).join(","))
+// The effort suffixes Antigravity groups into one model.
+const variantEfforts = ["low", "medium", "high", "xhigh", "max"]
+const defaultEffort = "high"
+// Antigravity drops gateway models past 32, counting each effort variant.
+const slots = 32
+
+const catalog = await fetchModels()
+const entries = process.argv.slice(2).flatMap((id) => {
+  const efforts = variantEfforts.filter((e) => catalog.find((m) => m.id === id)?.efforts.includes(e))
+  if (efforts.length < 2) return [id]
+  efforts.sort((a, b) => Number(b === defaultEffort) - Number(a === defaultEffort))
+  return efforts.map((e) => `${id}-${e}`)
+})
+console.log(entries.slice(0, slots).join(","))
