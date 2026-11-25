@@ -31,6 +31,10 @@ Item {
     // The confirmed row; null when the picker closes any other way.
     property var chosen: null
     property bool showing: false
+    // Rows animating under a still cursor also report pointer motion, so hover only selects
+    // once the cursor itself has moved on screen.
+    property point lastPointer: Qt.point(NaN, NaN)
+    property bool pointerMoved: false
 
     property var focusWait: null
     property var braveBefore: []
@@ -52,7 +56,15 @@ Item {
             NiriService.switchToWorkspace(origin.workspace);
     }
 
+    function notePointer(screenPos) {
+        if (Math.abs(screenPos.x - lastPointer.x) > 1 || Math.abs(screenPos.y - lastPointer.y) > 1)
+            pointerMoved = true;
+        lastPointer = screenPos;
+    }
+
     function select(index) {
+        if (!showing)
+            return;
         const clamped = Math.max(0, Math.min(index, menu.selectable.length - 1));
         if (clamped === selected)
             return;
@@ -190,6 +202,8 @@ Item {
                 workspace: focusedWorkspace ? focusedWorkspace.id : null
             };
             root.chosen = null;
+            root.lastPointer = Qt.point(NaN, NaN);
+            root.pointerMoved = false;
             root.showing = true;
             root.menu = menu;
             root.selected = menu.default;
@@ -223,6 +237,10 @@ Item {
                 anchors.fill: parent
                 focus: true
                 Keys.onPressed: event => root.handleKey(event)
+
+                HoverHandler {
+                    onPointChanged: root.notePointer(parent.mapToGlobal(point.position))
+                }
 
                 Connections {
                     target: root
@@ -320,7 +338,10 @@ Item {
                                 icon: Order.BRAVE_APP_ID,
                                 iconType: "image"
                             }
-                            onPointerMoved: root.select(delegate.position)
+                            onPointerMoved: {
+                                if (root.pointerMoved)
+                                    root.select(delegate.position);
+                            }
                             onClicked: {
                                 root.select(delegate.position);
                                 root.confirm();
