@@ -38,6 +38,12 @@ hotkey-overlay {
 
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
+// niri keeps every workspace's active window "activated". Chromium and Electron read that
+// state as "last active", so Brave would open links in a window on a hidden workspace.
+debug {
+    deactivate-unfocused-windows
+}
+
 window-rule {
     match app-id=r#"^org\.wezfurlong\.wezterm$"#
     default-column-width {}
