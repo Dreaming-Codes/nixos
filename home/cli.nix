@@ -95,6 +95,9 @@ in {
             grep -rlF '~/.cursor/rules/pstack-models.mdc' pstack | while read -r f; do
               substituteInPlace "$f" --replace-fail '~/.cursor/rules/pstack-models.mdc' '~/.config/pstack-models.mdc'
             done
+            # Cursor model slugs are not valid model ids for Claude Code's API.
+            substituteInPlace pstack/agents/poteto-agent.md \
+              --replace-fail 'model: claude-opus-5-5-xhigh-fast' 'model: inherit'
           '';
         };
         subdir = "pstack/skills";
