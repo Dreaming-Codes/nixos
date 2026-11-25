@@ -31,6 +31,12 @@ in {
     pkgs.git-spice
   ];
 
+  # T3 Code writes t3code.service itself, so only a drop-in can add to it.
+  xdg.configFile."systemd/user/t3code.service.d/telemetry.conf".text = ''
+    [Service]
+    Environment=T3CODE_TELEMETRY_ENABLED=false
+  '';
+
   home.activation.gitSigningIfAvailable = lib.hm.dag.entryAfter ["writeBoundary"] ''
     signing_config="${config.xdg.configHome}/git/signing-if-available"
     mkdir -p "$(dirname "$signing_config")"
