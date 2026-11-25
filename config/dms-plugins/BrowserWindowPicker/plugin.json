@@ -1,0 +1,12 @@
+{
+  "id": "browserWindowPicker",
+  "name": "Browser Window Picker",
+  "description": "Asks which Brave window opens a clicked link",
+  "version": "1.0.0",
+  "author": "dreamingcodes",
+  "type": "daemon",
+  "capabilities": ["ipc"],
+  "component": "./BrowserWindowPickerDaemon.qml",
+  "icon": "open_in_browser",
+  "permissions": ["process"]
+}

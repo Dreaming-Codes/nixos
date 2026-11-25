@@ -178,13 +178,15 @@ in {
   home.activation.mimeApps = lib.hm.dag.entryAfter ["writeBoundary"] ''
     ${mimes.bindMimes "brave-browser.desktop" [
       "application/pdf"
-      "x-scheme-handler/http"
-      "x-scheme-handler/https"
       "text/html"
       "x-scheme-handler/about"
       "x-scheme-handler/unknown"
       "x-scheme-handler/webcal"
       "x-scheme-handler/mailto"
+    ]}
+    ${mimes.bindMimes "browser-picker.desktop" [
+      "x-scheme-handler/http"
+      "x-scheme-handler/https"
     ]}
 
     # Set dolphin as default file manager

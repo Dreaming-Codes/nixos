@@ -1,4 +1,7 @@
 {
+  "browserWindowPicker": {
+    "enabled": true
+  },
   "canvasGrades": {
     "enabled": true
   },
