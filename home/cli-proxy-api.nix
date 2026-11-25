@@ -244,12 +244,23 @@ in {
     '';
 
     # --settings outranks ~/.claude/settings.json, so personal models win.
-    home.packages = lib.optional (hostPrefix != "personal") (pkgs.writeShellScriptBin "claude-personal" ''
-      exec claude --settings ${claudeSettings "personal" {
-        # A model saved in ~/.claude/settings.json would otherwise be a work model.
-        ANTHROPIC_MODEL = "personal/claude-opus-5-5";
-      }} "$@"
-    '');
+    home.packages =
+      lib.optional (hostPrefix != "personal") (pkgs.writeShellScriptBin "claude-personal" ''
+        exec claude --settings ${claudeSettings "personal" {
+          # A model saved in ~/.claude/settings.json would otherwise be a work model.
+          ANTHROPIC_MODEL = "personal/claude-opus-5-5";
+        }} "$@"
+      '')
+      # Antigravity signs in through CPA as an enterprise model gateway and speaks the Gemini API to it.
+      ++ [
+        (pkgs.writeShellScriptBin "agy" ''
+          models="$(CPA_KEY_FILE=${cfg.keyFile} ${pkgs.bun}/bin/bun ${cpaModels}/agy.ts ${cfg.defaultModel})" || models=${cfg.defaultModel}
+          AGY_LLM_GATEWAY_URL=${cfg.url} \
+          AGY_LLM_GATEWAY_API_KEY="$(${keyCommand})" \
+          AGY_LLM_GATEWAY_MODELS="$models" \
+            exec ${llmAgents.antigravity-cli}/bin/agy "$@"
+        '')
+      ];
 
     # Hide OpenCode's built-in providers (anthropic, openai, opencode).
     programs.opencode.settings.enabled_providers = ["cpa-personal"];
