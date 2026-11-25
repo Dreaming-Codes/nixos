@@ -214,6 +214,7 @@ in {
         };
         lfs = {
           sshtransfer = "never";
+          ssh.automultiplex = false;
         };
         alias = {
           fc = "!git fetch && git checkout";
