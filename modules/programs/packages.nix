@@ -19,29 +19,34 @@
     makeWrapper ${llmAgents.agent-browser}/bin/.agent-browser-wrapped $out/bin/agent-browser \
       --set AGENT_BROWSER_EXECUTABLE_PATH ${pkgs.brave}/bin/brave
   '';
-  # http(s) handler: the BrowserWindowPicker DMS plugin asks which Brave window gets the link.
+  # Browser handler: the BrowserWindowPicker DMS plugin asks which Brave window gets the link.
   # Without DMS or the plugin, the link opens in Brave as usual.
   browserPicker = pkgs.symlinkJoin {
     name = "browser-picker";
     paths = [
       (pkgs.writeShellApplication {
         name = "browser-picker";
-        runtimeInputs = [config.programs.dux-shell.package];
+        runtimeInputs = [config.programs.dux-shell.package pkgs.coreutils];
         text = ''
+          target=$1
+          # DMS launches Brave from its own working directory, so local paths must be absolute.
+          if [ -e "$target" ]; then
+            target=$(realpath -- "$target")
+          fi
           # dms ipc call exits 0 even when the target is missing, so check the reply.
-          if [ "$(dms ipc call browserWindowPicker open "$1" 2>/dev/null)" != ok ]; then
-            exec brave "$1"
+          if [ "$(dms ipc call browserWindowPicker open "$target" 2>/dev/null)" != ok ]; then
+            exec brave "$target"
           fi
         '';
       })
       (pkgs.makeDesktopItem {
         name = "browser-picker";
         desktopName = "Browser Window Picker";
-        comment = "Choose which Brave window opens a link";
+        comment = "Choose which Brave window opens a link or file";
         exec = "browser-picker %u";
         icon = "brave-browser";
         noDisplay = true;
-        mimeTypes = ["x-scheme-handler/http" "x-scheme-handler/https"];
+        mimeTypes = (import ../../lib/mimes.nix).browserMimes;
       })
     ];
   };
