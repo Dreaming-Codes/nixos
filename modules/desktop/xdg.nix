@@ -16,12 +16,7 @@ in {
     # System-wide MIME associations to ensure consistency with portal usage
     xdg.mime = {
       enable = true;
-      defaultApplications = {
-        "application/pdf" = "brave-browser.desktop";
-        "x-scheme-handler/http" = "browser-picker.desktop";
-        "x-scheme-handler/https" = "browser-picker.desktop";
-        "text/html" = "brave-browser.desktop";
-      };
+      defaultApplications = lib.genAttrs (import ../../lib/mimes.nix).browserMimes (_: "browser-picker.desktop");
     };
 
     xdg.portal = {

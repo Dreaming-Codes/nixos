@@ -32,6 +32,18 @@
     "application/x-yaml"
   ];
 
+  # Everything that opens in the browser; routed through browser-picker.
+  browserMimes = [
+    "application/pdf"
+    "text/html"
+    "x-scheme-handler/http"
+    "x-scheme-handler/https"
+    "x-scheme-handler/about"
+    "x-scheme-handler/unknown"
+    "x-scheme-handler/webcal"
+    "x-scheme-handler/mailto"
+  ];
+
   # Generates shell commands to set the default mime type for a list of mimes
   bindMimes = app: mimes:
     builtins.concatStringsSep "\n" (

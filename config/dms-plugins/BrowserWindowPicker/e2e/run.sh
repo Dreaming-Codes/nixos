@@ -64,7 +64,7 @@ check() { # name expected actual
 url="https://example.com/some/long/path?with=query&and=more"
 
 # scenario NAME FIXTURE KEYS...: starts DMS on a fresh fake niri, opens the link, screenshots, types KEYS.
-# PLUGIN=off starts DMS with the plugin disabled.
+# PLUGIN=off starts DMS with the plugin disabled. LINK overrides the opened URL.
 scenario() {
   local name=$1 fixture=$2 ready="Daemon plugin loaded: browserWindowPicker" enabled=true
   shift 2
@@ -83,7 +83,7 @@ scenario() {
     sleep 0.1; waited=$((waited + 1))
   done
   sleep 2
-  browser-picker "$url" >"$out/$name.picker.log" 2>&1
+  browser-picker "${LINK:-$url}" >"$out/$name.picker.log" 2>&1
   if [ $# -gt 0 ]; then
     sleep 2
     grim "$out/$name.png"
@@ -129,6 +129,11 @@ check "no-source brave argv" "--new-window $url" "$(cat "$out/brave.log" 2>/dev/
 scenario no-brave fixture-no-brave.json
 check "no-brave focus sequence" "100" "$(ids "$out/no-brave.actions")"
 check "no-brave opens a new window" "--new-window $url" "$(cat "$out/brave.log" 2>/dev/null)"
+
+# A local file given as a relative path reaches Brave as an absolute path.
+touch "$out/doc.pdf"
+LINK=$(realpath --relative-to=. "$out/doc.pdf") scenario file fixture.json -k Return
+check "file brave argv" "$out/doc.pdf" "$(cat "$out/brave.log" 2>/dev/null)"
 
 # Without the plugin, `dms ipc call` fails and the link opens in Brave directly.
 PLUGIN=off scenario no-plugin fixture.json

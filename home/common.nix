@@ -176,18 +176,7 @@ in {
   };
 
   home.activation.mimeApps = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    ${mimes.bindMimes "brave-browser.desktop" [
-      "application/pdf"
-      "text/html"
-      "x-scheme-handler/about"
-      "x-scheme-handler/unknown"
-      "x-scheme-handler/webcal"
-      "x-scheme-handler/mailto"
-    ]}
-    ${mimes.bindMimes "browser-picker.desktop" [
-      "x-scheme-handler/http"
-      "x-scheme-handler/https"
-    ]}
+    ${mimes.bindMimes "browser-picker.desktop" mimes.browserMimes}
 
     # Set dolphin as default file manager
     ${mimes.bindMimes "org.kde.dolphin.desktop" ["inode/directory"]}
