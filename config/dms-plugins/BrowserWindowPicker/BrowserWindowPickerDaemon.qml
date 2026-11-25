@@ -14,9 +14,6 @@ Item {
     property string pluginId: ""
     property var pluginService: null
 
-    // Chromium opens new tabs in the window it last saw activated; give it time to notice.
-    readonly property int settleDelayMs: 100
-    readonly property int focusTimeoutMs: 500
     // Long enough for a cold Brave start to map its first window.
     readonly property int newWindowTimeoutMs: 10000
 
@@ -36,7 +33,6 @@ Item {
     property point lastPointer: Qt.point(NaN, NaN)
     property bool pointerMoved: false
 
-    property var focusWait: null
     property var braveBefore: []
 
     readonly property var newWindowRow: ({
@@ -95,24 +91,6 @@ Item {
         launchBrave(["--new-window", url]);
     }
 
-    function openInWindow(id, url) {
-        focusWait = {
-            id: id,
-            url: url
-        };
-        focusTimeout.restart();
-        checkFocusWait();
-    }
-
-    function checkFocusWait() {
-        if (!focusTimeout.running)
-            return;
-        if (NiriService.windows.some(w => w.id === focusWait.id && w.is_focused)) {
-            focusTimeout.stop();
-            settle.restart();
-        }
-    }
-
     function checkNewWindow() {
         if (!newWindowTimeout.running)
             return;
@@ -130,7 +108,7 @@ Item {
         if (!chosen)
             return;
         if (row.kind === "window")
-            openInWindow(row.id, url);
+            launchBrave([url]);
         else
             openNewWindow(url);
     }
@@ -149,18 +127,6 @@ Item {
     }
 
     Timer {
-        id: focusTimeout
-        interval: root.focusTimeoutMs
-        onTriggered: settle.restart()
-    }
-
-    Timer {
-        id: settle
-        interval: root.settleDelayMs
-        onTriggered: root.launchBrave([root.focusWait.url])
-    }
-
-    Timer {
         id: newWindowTimeout
         interval: root.newWindowTimeoutMs
     }
@@ -168,7 +134,6 @@ Item {
     Connections {
         target: NiriService
         function onWindowsChanged() {
-            root.checkFocusWait();
             root.checkNewWindow();
         }
     }
