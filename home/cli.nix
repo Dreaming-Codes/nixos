@@ -77,8 +77,6 @@ in {
     ../config/grok/hooks/notify.json;
 
   home.file.".gemini/GEMINI.md".source = ../config/opencode/AGENTS.md;
-  # Antigravity does not expand ~ in skills.json paths.
-  home.file.".gemini/config/skills.json".text = builtins.toJSON {entries = [{path = "${config.home.homeDirectory}/.claude/skills";}];};
 
   programs.agent-skills = {
     enable = true;
@@ -125,11 +123,11 @@ in {
     skills.enable = ["agent-browser" "agent-desktop" "agent-desktop-linux" "agent-slack" "frontend-design" "deslop" "control-cli" "control-ui"];
     skills.enableAll = ["pstack"];
     subagents.enableAll = ["pstack"];
-    # Claude Code, Cursor, Grok Build, OpenCode and Pi scan ~/.claude/skills,
-    # and Antigravity does through ~/.gemini/config/skills.json.
-    # Codex loads $CODEX_HOME/skills.
+    # Claude Code, Cursor, Grok Build, OpenCode and Pi scan ~/.claude/skills.
+    # Codex loads $CODEX_HOME/skills and Antigravity loads ~/.gemini/config/skills.
     targets.claude.enable = true;
     targets.codex.enable = true;
+    targets.antigravity.enable = true;
   };
 
   programs.pi-coding-agent = {
