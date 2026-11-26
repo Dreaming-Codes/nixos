@@ -7,16 +7,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1794907399,
-        "narHash": "sha256-5+EABai6WlB5XpreQTVQzYBP6OmkhpRDIf5BcJaY2Ms=",
+        "lastModified": 1795651087,
+        "narHash": "sha256-g0GvlKrlmS8aYF+7f1UJTdAoMJVAIL+VYpxfUJkyV6I=",
         "owner": "Dreaming-Codes",
         "repo": "agent-skills-nix",
-        "rev": "89743d5eebb87daec3cd219a2a6eb2aa3e102bfd",
+        "rev": "aefd04531e6556476e9fcf6c2c263b22d03ca4b5",
         "type": "github"
       },
       "original": {
         "owner": "Dreaming-Codes",
-        "ref": "feat/subagents",
+        "ref": "custom",
         "repo": "agent-skills-nix",
         "type": "github"
       }
