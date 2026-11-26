@@ -41,8 +41,8 @@ in {
         builders-use-substitutes = true;
 
         # Binary caches (system-level, no per-invocation prompt needed).
-        # Source of truth: flake.nix nixConfig (public caches). The work
-        # artifact-s3-gateway is added by modules/work when dreaming.work.enable.
+        # Source of truth: flake.nix nixConfig (public caches). The work cache
+        # is added by secrets/work/system.nix on work hosts.
         substituters = flakeNixConfig.substituters;
         # trusted-public-keys replaces (does not extend), so we must include the
         # default nixos cache key alongside the flake's extra-trusted-public-keys.

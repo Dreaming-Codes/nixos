@@ -7,7 +7,6 @@ set -euo pipefail
 
 declare -A NATIVE=(
   [DreamingWorkGalaxyBook]=2880x1800
-  [DreamingWorkDell]=3840x2400
   [DreamingBlade]=1920x1080
   [DreamingDesk]=2560x1440
 )

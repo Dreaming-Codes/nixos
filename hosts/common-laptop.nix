@@ -1,6 +1,6 @@
 {...}: {
   # Shared laptop power profile: device runtime PM + powerManagement.
-  # Imported by every laptop-class host (Blade, WorkDell, Work).
+  # Imported by every laptop-class host (Blade, WorkGalaxyBook).
   dreaming.optimization.battery.enable = true;
 
   # logind ignores the lid for this long after boot/resume (default 30s).
