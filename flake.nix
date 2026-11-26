@@ -1,7 +1,7 @@
 {
   description = "NixOS system flake";
 
-  # Public caches only. The work artifact-s3-gateway lives in modules/work
+  # Public caches only. The work cache lives in secrets/work/system.nix
   # so personal hosts never see it via flake nixConfig / --accept-flake-config.
   nixConfig = {
     substituters = [

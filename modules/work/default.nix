@@ -20,34 +20,17 @@ in {
     # secrets/certs/ encrypted at rest with git-crypt; the working tree holds
     # the decrypted PEM, so security.pki bakes it into the system CA bundle at
     # build time (no --impure needed).
-    # secrets/work/ (llm_proxy.py) is also git-crypt'd and consumed by HM as
-    # nlk-llm-proxy for Grok / OpenCode / Zed gateway auth.
+    # The git-crypt'd secrets/work/system.nix is imported per host in
+    # flake-modules/hosts.nix, never here: every host evaluates this file,
+    # and hosts without the git-crypt key would fail to parse the ciphertext.
     security.pki.certificateFiles = [
       ../../secrets/certs/neuralink-internal-root-ca.crt
     ];
-
-    nix.settings = {
-      extra-substituters = [
-        "https://nix-cache.work.invalid?priority=10&trusted=1"
-      ];
-      extra-trusted-public-keys = [
-        "work-cache-0:REDACTED"
-      ];
-    };
 
     services.tailscale = {
       enable = true;
       extraSetFlags = ["--operator=dreamingcodes"];
     };
-
-    # Userpass password for vault.work.invalid; home/work.nix logs in with it.
-    sops.secrets.vault_password = {
-      owner = "dreamingcodes";
-      group = "users";
-      mode = "0400";
-    };
-    environment.sessionVariables.VAULT_ADDR = "https://vault.work.invalid";
-    environment.systemPackages = [pkgs.vault-bin];
 
     # Keychron: hidraw access for VIA / Keychron Launcher (vendor 3434).
     hardware.keyboard.qmk.enable = true;

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Refuse to push any commit in which a file marked filter=git-crypt is stored
+# without git-crypt's header, e.g. from a clone where git-crypt was never set up.
+set -euo pipefail
+
+remote="$1"
+zero="$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')"
+header="$(mktemp)"
+trap 'rm -f "$header"' EXIT
+printf '\0GITCRYPT\0' >"$header"
+
+bad=0
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then
+    range=("$local_sha" --not "--remotes=$remote")
+  else
+    range=("$remote_sha..$local_sha")
+  fi
+
+  while read -r commit; do
+    while IFS= read -r -d '' path && IFS= read -r -d '' _attr && IFS= read -r -d '' value; do
+      [ "$value" = git-crypt ] || continue
+      if ! cmp -s -n 10 "$header" <(git cat-file blob "$commit:$path"); then
+        echo "pre-push: $path is not encrypted in commit ${commit:0:12}" >&2
+        bad=1
+      fi
+    done < <(git ls-tree -r -z --name-only "$commit" | git check-attr -z --stdin --source="$commit" filter)
+  done < <(git rev-list "${range[@]}")
+done
+
+if [ "$bad" -ne 0 ]; then
+  echo "pre-push: run 'git-crypt unlock' (or 'git-crypt init'), re-add those files and amend before pushing." >&2
+  exit 1
+fi

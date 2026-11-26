@@ -51,7 +51,7 @@ in {
       ];
     };
 
-    # Per-host extras + facter (Desk/Blade/WorkDell have facter.json).
+    # Per-host extras + facter (Desk/Blade have facter.json).
     hosts = {
       DreamingDesk.modules = [
         inputs.nixos-facter-modules.nixosModules.facter
@@ -66,20 +66,9 @@ in {
         ../hosts/common-laptop.nix
       ];
 
-      # The Dell is provisioned fresh via disko (declarative disk layout in its
+      # Provisioned fresh via disko (declarative disk layout in its
       # disk-config.nix). The other hosts were installed manually and keep their
-      # by-uuid fileSystems.
-      DreamingWorkDell.modules = [
-        inputs.disko.nixosModules.disko
-        inputs.nixos-facter-modules.nixosModules.facter
-        {facter.reportPath = ../hosts/x86_64-nixos/DreamingWorkDell/facter.json;}
-        ../hosts/common-laptop.nix
-        {dreaming.work.enable = true;}
-        # aarch64 emulation so this x86 box can cross-build Raspberry Pi images/tools via QEMU binfmt.
-        {boot.binfmt.emulatedSystems = ["aarch64-linux"];}
-      ];
-
-      # Same role as the Dell. facter.json is wired only once generated on the machine.
+      # by-uuid fileSystems. facter.json is wired only once generated on the machine.
       DreamingWorkGalaxyBook.modules = let
         facterReport = ../hosts/x86_64-nixos/DreamingWorkGalaxyBook/facter.json;
       in
@@ -87,6 +76,8 @@ in {
           inputs.disko.nixosModules.disko
           ../hosts/common-laptop.nix
           {dreaming.work.enable = true;}
+          ../secrets/work/system.nix
+          # aarch64 emulation so this x86 box can cross-build Raspberry Pi images/tools via QEMU binfmt.
           {boot.binfmt.emulatedSystems = ["aarch64-linux"];}
         ]
         ++ lib.optionals (builtins.pathExists facterReport) [
