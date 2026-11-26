@@ -25,16 +25,22 @@
   yq = "${pkgs.yq-go}/bin/yq";
 
   # `auth` renews only within 60s of expiry, shorter than the sync interval, so
-  # the token used to expire between runs. Renew 10 min ahead instead.
+  # the token used to expire between runs. Renew 10 min ahead instead. Only the
+  # id_token check gets the margin: NLK_SKEW_SECONDS also cuts the ~15 min
+  # pending device sign-in short, which would replace the code shown in errors.
   gatewayToken = pkgs.writeText "nlk-gateway-token.py" ''
     import importlib.util
     import sys
+    import time
 
     spec = importlib.util.spec_from_file_location("llm_proxy", "${../secrets/work/llm_proxy.py}")
     llm_proxy = importlib.util.module_from_spec(spec)
     sys.modules["llm_proxy"] = llm_proxy
     spec.loader.exec_module(llm_proxy)
-    llm_proxy.NLK_SKEW_SECONDS = 600
+    id_token_fresh = llm_proxy._id_token_fresh
+    llm_proxy._id_token_fresh = lambda token: (
+        id_token_fresh(token) and llm_proxy._jwt_exp(token) - int(time.time()) >= 600
+    )
     sys.argv = ["llm_proxy", "auth"]
     llm_proxy.main()
   '';
