@@ -1,25 +1,15 @@
 --- a/sdk/api/handlers/gemini/gemini_handlers.go
 +++ b/sdk/api/handlers/gemini/gemini_handlers.go
-@@ -152,6 +152,7 @@
+@@ -157,7 +157,7 @@
+ 		return
  	}
  
- 	method := action[1]
-+	modelName := effortVariantModel(action[0])
+-	modelName := trimmedAction[:colonIdx]
++	modelName := effortVariantModel(trimmedAction[:colonIdx])
+ 	method := trimmedAction[colonIdx+1:]
  	rawJSON, errRead := c.GetRawData()
  	if errRead != nil && c.Request != nil && c.Request.Body != nil {
- 		c.JSON(clienterror.HTTPStatusFromErrorOr(errRead, http.StatusBadRequest), handlers.ErrorResponse{
-@@ -165,14 +166,37 @@
- 
- 	switch method {
- 	case "generateContent":
--		h.handleGenerateContent(c, action[0], rawJSON)
-+		h.handleGenerateContent(c, modelName, rawJSON)
- 	case "streamGenerateContent":
--		h.handleStreamGenerateContent(c, action[0], rawJSON)
-+		h.handleStreamGenerateContent(c, modelName, rawJSON)
- 	case "countTokens":
--		h.handleCountTokens(c, action[0], rawJSON)
-+		h.handleCountTokens(c, modelName, rawJSON)
+@@ -187,6 +187,29 @@
  	}
  }
  
