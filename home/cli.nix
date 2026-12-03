@@ -6,19 +6,6 @@
   ...
 }: let
   llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
-
-  piChoices = pkgs.fetchzip {
-    url = "https://registry.npmjs.org/pi-choices/-/pi-choices-0.1.5.tgz";
-    hash = "sha256-d2f3j/qD5BnPUk6hSXhVWiqmwrFZ3WaW0hlZ5MX+BJI=";
-  };
-  # Imports pi-choices as a library, so its pi_choices tool stays unregistered.
-  piAskUser = pkgs.runCommand "pi-ask-user" {} ''
-    mkdir -p $out/node_modules
-    cp ${../config/pi-extensions/ask-user/index.ts} $out/index.ts
-    ln -s ${piChoices} $out/node_modules/pi-choices
-  '';
-
-  piDir = config.programs.pi-coding-agent.configDir;
 in {
   imports = [inputs.agent-skills.homeManagerModules.default];
 
@@ -123,27 +110,12 @@ in {
     skills.enable = ["agent-browser" "agent-desktop" "agent-desktop-linux" "agent-slack" "frontend-design" "deslop" "control-cli" "control-ui"];
     skills.enableAll = ["pstack"];
     subagents.enableAll = ["pstack"];
-    # Claude Code, Cursor, Grok Build, OpenCode and Pi scan ~/.claude/skills.
+    # Claude Code, Cursor, Grok Build and OpenCode scan ~/.claude/skills.
     # Codex loads $CODEX_HOME/skills and Antigravity loads ~/.gemini/config/skills.
     targets.claude.enable = true;
     targets.codex.enable = true;
     targets.antigravity.enable = true;
   };
-
-  programs.pi-coding-agent = {
-    enable = true;
-    package = llmAgents.pi;
-    # Pi saves /model and /settings choices into settings.json.
-    mutableSettings = true;
-    context = ../config/opencode/AGENTS.md;
-    settings = {
-      defaultThinkingLevel = "high";
-      enableInstallTelemetry = false;
-      skills = ["~/.claude/skills"];
-    };
-  };
-  home.file."${piDir}/extensions/ask-user".source = piAskUser;
-  home.file."${piDir}/extensions/watch/index.ts".source = ../config/pi-extensions/watch/index.ts;
 
   programs.opencode = {
     enable = true;
