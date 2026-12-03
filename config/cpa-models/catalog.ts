@@ -1,5 +1,5 @@
-// Model catalog served by CLIProxyAPI (CPA), shared by the OpenCode plugin,
-// the Pi extension and the Zed settings generator.
+// Model catalog served by CLIProxyAPI (CPA), shared by the OpenCode plugin
+// and the Zed settings generator.
 import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
 
