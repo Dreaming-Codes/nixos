@@ -10,6 +10,7 @@ input {
         tap
         natural-scroll
         drag false
+        accel-profile "flat"
         // Clickpad zones: middle third would emit middle-click with button-areas.
         // clickfinger = 1 finger left, 2 right (no middle-by-pressing-center).
         click-method "clickfinger"

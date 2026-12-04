@@ -397,6 +397,12 @@ in {
     force = true;
   };
 
+  # niri loads libinput plugins from here at startup.
+  home.file.".config/libinput/plugins" = {
+    source = ../config/libinput/plugins;
+    recursive = true;
+  };
+
   home.file."./Pictures/wallpaper" = {
     source = ../config/wallpaper;
     recursive = true;
