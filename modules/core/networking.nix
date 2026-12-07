@@ -1,9 +1,25 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   cfg = config.dreaming.networking;
+
+  # Must be plain HTTP so captive portals can intercept it.
+  connectivityUri = "http://cp.cloudflare.com/";
+
+  captivePortalNotify = pkgs.writeShellApplication {
+    name = "captive-portal-notify";
+    runtimeInputs = [
+      config.networking.networkmanager.package
+      pkgs.libnotify
+      pkgs.curl
+      pkgs.xdg-utils
+      pkgs.gawk
+    ];
+    text = builtins.readFile ../../scripts/captive-portal-notify.sh;
+  };
 in {
   options.dreaming.networking = {
     enable =
@@ -105,10 +121,28 @@ in {
           powersave = false;
           macAddress = "stable-ssid";
         };
+        settings.connectivity = {
+          uri = connectivityUri;
+          # Empty means "expect HTTP 204 / empty body".
+          response = "";
+          interval = 300;
+        };
       };
     };
     systemd.network.wait-online.enable = false;
     systemd.services.NetworkManager-wait-online.enable = false;
+
+    systemd.user.services.captive-portal-notify = {
+      description = "Notify when the network requires captive portal login";
+      wantedBy = ["graphical-session.target"];
+      partOf = ["graphical-session.target"];
+      after = ["graphical-session.target"];
+      serviceConfig = {
+        ExecStart = "${lib.getExe captivePortalNotify} ${connectivityUri}";
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+    };
 
     services.cloudflare-warp.enable = true;
 
