@@ -63,8 +63,6 @@ in {
   home.file.".grok/hooks/notify.json".source =
     ../config/grok/hooks/notify.json;
 
-  home.file.".gemini/GEMINI.md".source = ../config/opencode/AGENTS.md;
-
   programs.agent-skills = {
     enable = true;
     sources = {
@@ -111,10 +109,9 @@ in {
     skills.enableAll = ["pstack"];
     subagents.enableAll = ["pstack"];
     # Claude Code, Cursor, Grok Build and OpenCode scan ~/.claude/skills.
-    # Codex loads $CODEX_HOME/skills and Antigravity loads ~/.gemini/config/skills.
+    # Codex loads $CODEX_HOME/skills.
     targets.claude.enable = true;
     targets.codex.enable = true;
-    targets.antigravity.enable = true;
   };
 
   programs.opencode = {

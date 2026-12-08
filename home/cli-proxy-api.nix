@@ -220,10 +220,6 @@ in {
       type = lib.types.str;
       description = "CLIProxyAPI model id that Codex and Zed start with. Its prefix picks Claude Code's models.";
     };
-    antigravityModels = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      description = "CLIProxyAPI model ids that Antigravity lists, the first as its default. Antigravity keeps 32 models and each effort level takes one.";
-    };
     claudeManagedSettings = lib.mkOption {
       type = lib.types.package;
       readOnly = true;
@@ -240,7 +236,6 @@ in {
 
   config = {
     dreaming.cliProxyApi.defaultModel = lib.mkDefault "personal/grok-4.7";
-    dreaming.cliProxyApi.antigravityModels = lib.mkDefault ["${hostPrefix}/gemini-4-neon"];
 
     # Merge CPA routing into Claude Code's mutable user settings.
     home.activation.claudeCliProxyApi = lib.hm.dag.entryAfter ["writeBoundary"] ''
@@ -253,23 +248,12 @@ in {
     '';
 
     # --settings outranks ~/.claude/settings.json, so personal models win.
-    home.packages =
-      lib.optional (hostPrefix != "personal") (pkgs.writeShellScriptBin "claude-personal" ''
-        exec claude --settings ${claudeSettings "personal" {
-          # A model saved in ~/.claude/settings.json would otherwise be a work model.
-          ANTHROPIC_MODEL = "personal/claude-opus-5-5";
-        }} "$@"
-      '')
-      # Antigravity signs in through CPA as an enterprise model gateway and speaks the Gemini API to it.
-      ++ [
-        (pkgs.writeShellScriptBin "agy" ''
-          models="$(CPA_KEY_FILE=${cfg.keyFile} ${pkgs.bun}/bin/bun ${cpaModels}/agy.ts ${lib.escapeShellArgs cfg.antigravityModels})" || models=${lib.escapeShellArg (lib.concatStringsSep "," cfg.antigravityModels)}
-          AGY_LLM_GATEWAY_URL=${cfg.url} \
-          AGY_LLM_GATEWAY_API_KEY="$(${keyCommand})" \
-          AGY_LLM_GATEWAY_MODELS="$models" \
-            exec ${llmAgents.antigravity-cli}/bin/agy "$@"
-        '')
-      ];
+    home.packages = lib.optional (hostPrefix != "personal") (pkgs.writeShellScriptBin "claude-personal" ''
+      exec claude --settings ${claudeSettings "personal" {
+        # A model saved in ~/.claude/settings.json would otherwise be a work model.
+        ANTHROPIC_MODEL = "personal/claude-opus-5-5";
+      }} "$@"
+    '');
 
     # Hide OpenCode's built-in providers (anthropic, openai, opencode).
     programs.opencode.settings.enabled_providers = ["cpa-personal"];
