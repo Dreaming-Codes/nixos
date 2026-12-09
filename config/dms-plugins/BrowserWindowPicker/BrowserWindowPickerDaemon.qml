@@ -70,7 +70,18 @@ Item {
 
     function confirm() {
         chosen = selectedRow();
-        modal.close();
+        closeModals();
+    }
+
+    function openModals() {
+        for (const modal of modals.instances)
+            modal.open();
+    }
+
+    function closeModals() {
+        for (const modal of modals.instances)
+            if (modal.shouldBeVisible)
+                modal.close();
     }
 
     function braveIds() {
@@ -103,6 +114,7 @@ Item {
 
     function finish() {
         showing = false;
+        closeModals();
         const row = chosen ?? newWindowRow;
         focusFor(row);
         if (!chosen)
@@ -121,7 +133,10 @@ Item {
             select(selected + 1);
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
             confirm();
-        else
+        else if (ctrl && event.key === Qt.Key_C) {
+            Quickshell.clipboardText = url;
+            closeModals();
+        } else
             return;
         event.accepted = true;
     }
@@ -173,143 +188,150 @@ Item {
             root.menu = menu;
             root.selected = menu.default;
             root.focusFor(root.selectedRow());
-            modal.open();
+            root.openModals();
             return "ok";
         }
     }
 
-    DModal {
-        id: modal
+    Variants {
+        id: modals
+        model: Quickshell.screens
 
-        readonly property real rowsHeight: {
-            if (!root.menu)
-                return 0;
-            return root.menu.rows.reduce((h, row, i) => h + (row.kind === "header" ? LauncherMetrics.sectionHeight : LauncherMetrics.rowHeight) + (i > 0 ? LauncherMetrics.rowGap : 0), 0);
-        }
+        delegate: DModal {
+            required property var modelData
 
-        layerNamespace: "dms:browser-window-picker"
-        showBackground: false
-        modalWidth: 520
-        modalHeight: Theme.spacingM * 2 + LauncherMetrics.sectionHeight + Theme.spacingS + Math.min(rowsHeight, LauncherMetrics.maxVisibleRows * (LauncherMetrics.rowHeight + LauncherMetrics.rowGap))
-        onBackgroundClicked: close()
-        onShouldBeVisibleChanged: {
-            if (!shouldBeVisible && root.showing)
-                root.finish();
-        }
+            readonly property real rowsHeight: {
+                if (!root.menu)
+                    return 0;
+                return root.menu.rows.reduce((h, row, i) => h + (row.kind === "header" ? LauncherMetrics.sectionHeight : LauncherMetrics.rowHeight) + (i > 0 ? LauncherMetrics.rowGap : 0), 0);
+            }
 
-        content: Component {
-            FocusScope {
-                anchors.fill: parent
-                focus: true
-                Keys.onPressed: event => root.handleKey(event)
+            layerNamespace: "dms:browser-window-picker"
+            showBackground: false
+            modalWidth: 520
+            modalHeight: Theme.spacingM * 2 + LauncherMetrics.sectionHeight + Theme.spacingS + Math.min(rowsHeight, LauncherMetrics.maxVisibleRows * (LauncherMetrics.rowHeight + LauncherMetrics.rowGap))
+            targetScreen: modelData
+            allowStacking: true
+            onBackgroundClicked: root.closeModals()
+            onShouldBeVisibleChanged: {
+                if (!shouldBeVisible && root.showing)
+                    root.finish();
+            }
 
-                HoverHandler {
-                    onPointChanged: root.notePointer(parent.mapToGlobal(point.position))
-                }
+            content: Component {
+                FocusScope {
+                    anchors.fill: parent
+                    focus: true
+                    Keys.onPressed: event => root.handleKey(event)
 
-                Connections {
-                    target: root
-                    function onSelectedChanged() {
-                        if (root.menu)
-                            list.positionViewAtIndex(root.menu.selectable[root.selected], ListView.Contain);
-                    }
-                }
-
-                Row {
-                    id: urlRow
-                    x: Theme.spacingM
-                    y: Theme.spacingM
-                    width: parent.width - Theme.spacingM * 2
-                    height: LauncherMetrics.sectionHeight
-                    spacing: Theme.spacingS
-
-                    DankIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "link"
-                        size: Theme.iconSizeSmall
-                        color: Theme.primary
+                    HoverHandler {
+                        onPointChanged: root.notePointer(parent.mapToGlobal(point.position))
                     }
 
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - Theme.iconSizeSmall - parent.spacing
-                        text: root.url
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.surfaceTextMedium
-                        elide: Text.ElideMiddle
+                    Connections {
+                        target: root
+                        function onSelectedChanged() {
+                            if (root.menu)
+                                list.positionViewAtIndex(root.menu.selectable[root.selected], ListView.Contain);
+                        }
                     }
-                }
 
-                ListView {
-                    id: list
-                    x: Theme.spacingM
-                    anchors.top: urlRow.bottom
-                    anchors.topMargin: Theme.spacingS
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: Theme.spacingM
-                    width: parent.width - Theme.spacingM * 2
-                    clip: true
-                    spacing: LauncherMetrics.rowGap
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: root.menu ? root.menu.rows : []
+                    Row {
+                        id: urlRow
+                        x: Theme.spacingM
+                        y: Theme.spacingM
+                        width: parent.width - Theme.spacingM * 2
+                        height: LauncherMetrics.sectionHeight
+                        spacing: Theme.spacingS
 
-                    delegate: Item {
-                        id: delegate
-
-                        required property var modelData
-                        required property int index
-                        readonly property bool isHeader: modelData.kind === "header"
-                        readonly property int position: root.menu ? root.menu.selectable.indexOf(index) : -1
-                        readonly property var previous: index > 0 ? root.menu.rows[index - 1] : null
-                        readonly property var next: root.menu ? root.menu.rows[index + 1] ?? null : null
-
-                        width: ListView.view.width
-                        height: isHeader ? LauncherMetrics.sectionHeight : LauncherMetrics.rowHeight
-
-                        Row {
-                            visible: delegate.isHeader
+                        DankIcon {
                             anchors.verticalCenter: parent.verticalCenter
-                            x: LauncherMetrics.headerInset
-                            spacing: Theme.spacingS
-
-                            DankIcon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                name: "desktop_windows"
-                                size: Theme.iconSizeSmall
-                                color: Theme.primary
-                            }
-
-                            StyledText {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: delegate.modelData.label ?? ""
-                                font.pixelSize: Theme.fontSizeSmall
-                                font.weight: Theme.fontWeightMedium
-                                color: Theme.primary
-                            }
+                            name: "link"
+                            size: Theme.iconSizeSmall
+                            color: Theme.primary
                         }
 
-                        LauncherRow {
-                            visible: !delegate.isHeader
-                            showDescription: false
-                            firstInGroup: !delegate.previous || delegate.previous.kind !== "window"
-                            lastInGroup: delegate.modelData.kind === "new" || !delegate.next || delegate.next.kind !== "window"
-                            isSelected: delegate.position === root.selected
-                            item: delegate.modelData.kind === "new" ? {
-                                name: I18n.tr("New window"),
-                                icon: "add",
-                                iconType: "material"
-                            } : {
-                                name: delegate.modelData.title ?? "",
-                                icon: Order.BRAVE_APP_ID,
-                                iconType: "image"
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - Theme.iconSizeSmall - parent.spacing
+                            text: root.url
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: Theme.surfaceTextMedium
+                            elide: Text.ElideMiddle
+                        }
+                    }
+
+                    ListView {
+                        id: list
+                        x: Theme.spacingM
+                        anchors.top: urlRow.bottom
+                        anchors.topMargin: Theme.spacingS
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: Theme.spacingM
+                        width: parent.width - Theme.spacingM * 2
+                        clip: true
+                        spacing: LauncherMetrics.rowGap
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: root.menu ? root.menu.rows : []
+
+                        delegate: Item {
+                            id: delegate
+
+                            required property var modelData
+                            required property int index
+                            readonly property bool isHeader: modelData.kind === "header"
+                            readonly property int position: root.menu ? root.menu.selectable.indexOf(index) : -1
+                            readonly property var previous: index > 0 ? root.menu.rows[index - 1] : null
+                            readonly property var next: root.menu ? root.menu.rows[index + 1] ?? null : null
+
+                            width: ListView.view.width
+                            height: isHeader ? LauncherMetrics.sectionHeight : LauncherMetrics.rowHeight
+
+                            Row {
+                                visible: delegate.isHeader
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: LauncherMetrics.headerInset
+                                spacing: Theme.spacingS
+
+                                DankIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "desktop_windows"
+                                    size: Theme.iconSizeSmall
+                                    color: Theme.primary
+                                }
+
+                                StyledText {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: delegate.modelData.label ?? ""
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.weight: Theme.fontWeightMedium
+                                    color: Theme.primary
+                                }
                             }
-                            onPointerMoved: {
-                                if (root.pointerMoved)
+
+                            LauncherRow {
+                                visible: !delegate.isHeader
+                                showDescription: false
+                                firstInGroup: !delegate.previous || delegate.previous.kind !== "window"
+                                lastInGroup: delegate.modelData.kind === "new" || !delegate.next || delegate.next.kind !== "window"
+                                isSelected: delegate.position === root.selected
+                                item: delegate.modelData.kind === "new" ? {
+                                    name: I18n.tr("New window"),
+                                    icon: "add",
+                                    iconType: "material"
+                                } : {
+                                    name: delegate.modelData.title ?? "",
+                                    icon: Order.BRAVE_APP_ID,
+                                    iconType: "image"
+                                }
+                                onPointerMoved: {
+                                    if (root.pointerMoved)
+                                        root.select(delegate.position);
+                                }
+                                onClicked: {
                                     root.select(delegate.position);
-                            }
-                            onClicked: {
-                                root.select(delegate.position);
-                                root.confirm();
+                                    root.confirm();
+                                }
                             }
                         }
                     }
