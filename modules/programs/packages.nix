@@ -275,6 +275,7 @@ in {
 
         # Packages moved from home-manager (shared by all users)
         telegram-desktop
+        beeper
         rbw
         btop
         bun
