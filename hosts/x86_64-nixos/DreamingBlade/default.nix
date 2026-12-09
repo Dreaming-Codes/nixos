@@ -47,10 +47,8 @@ in {
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
   environment.systemPackages = [
-    pkgs.nrfutil
     razer-energy
   ];
-  nixpkgs.config.segger-jlink.acceptLicense = true;
 
   # howdy (IR scanner)
   services = {
