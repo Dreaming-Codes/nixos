@@ -24,7 +24,7 @@ export XDG_RUNTIME_DIR="$out/run" XDG_CONFIG_HOME="$out/config" XDG_STATE_HOME="
 export XDG_CACHE_HOME="$out/cache" XDG_DATA_HOME="$out/data" XDG_DATA_DIRS="$out/share"
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 mkdir -p "$out/bin" "$out/compositor" "$out/share/applications" "$XDG_CONFIG_HOME/dms/plugins"
-export PATH="$picker/bin:$dms/bin:$quickshell/bin:$(tool grim)/bin:$(tool wtype)/bin:$(tool dbus)/bin:$out/bin:$PATH"
+export PATH="$picker/bin:$dms/bin:$quickshell/bin:$(tool grim)/bin:$(tool wtype)/bin:$(tool wl-clipboard)/bin:$(tool dbus)/bin:$out/bin:$PATH"
 unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET
 export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBGL_ALWAYS_SOFTWARE=1
 
@@ -50,11 +50,13 @@ trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT
 
 # DMS picks its compositor backend from the Wayland socket owner's process name.
 ln -sf "$sway" "$out/compositor/niri"
-printf 'output HEADLESS-1 resolution 1280x800\n' >"$out/sway.conf"
+printf 'output HEADLESS-1 resolution 1280x800 position 0 0\noutput HEADLESS-2 resolution 1280x800 position 1280 0\n' >"$out/sway.conf"
 "$out/compositor/niri" -c "$out/sway.conf" >"$out/sway.log" 2>&1 &
 pids+=($!)
 until [ -S "$XDG_RUNTIME_DIR/wayland-1" ]; do sleep 0.1; done
 export WAYLAND_DISPLAY=wayland-1
+# The picker shows on every output, so every scenario runs with two.
+SWAYSOCK=$(echo "$XDG_RUNTIME_DIR"/sway-ipc.*.sock) "$(dirname "$sway")/swaymsg" create_output >/dev/null
 
 fail=0
 check() { # name expected actual
@@ -65,6 +67,7 @@ url="https://example.com/some/long/path?with=query&and=more"
 
 # scenario NAME FIXTURE KEYS...: starts DMS on a fresh fake niri, opens the link, screenshots, types KEYS.
 # PLUGIN=off starts DMS with the plugin disabled. LINK overrides the opened URL.
+# PASTE=1 saves the clipboard to NAME.clipboard before DMS exits.
 scenario() {
   local name=$1 fixture=$2 ready="Daemon plugin loaded: browserWindowPicker" enabled=true
   shift 2
@@ -86,12 +89,14 @@ scenario() {
   browser-picker "${LINK:-$url}" >"$out/$name.picker.log" 2>&1
   if [ $# -gt 0 ]; then
     sleep 2
-    grim "$out/$name.png"
+    grim -o HEADLESS-1 "$out/$name.png"
+    grim -o HEADLESS-2 "$out/$name.2.png"
     # wtype's virtual keyboard swaps the keymap on its first key, and sway drops that
     # first press; spend it on an unbound key.
     wtype -k F13 -s 500 "$@"
   fi
   sleep 2
+  if [ "${PASTE:-}" = 1 ]; then timeout 5 wl-paste -n >"$out/$name.clipboard" || true; fi
   # dms detaches from dbus-run-session; its process group takes it down too.
   kill -- "-$shell" "$niri" 2>/dev/null || true
   while pgrep -g "$shell" >/dev/null; do sleep 0.1; done
@@ -119,6 +124,12 @@ check "new-window brave argv" "--new-window $url" "$(cat "$out/brave.log" 2>/dev
 scenario cancel fixture.json -k Down -s 300 -k Escape
 check "cancel focus sequence" "1 2 10" "$(ids "$out/cancel.actions")"
 check "cancel opens nothing" "" "$(cat "$out/brave.log" 2>/dev/null)"
+
+# Ctrl+C copies the link and closes like cancel.
+PASTE=1 scenario copy fixture.json -k Down -s 300 -M ctrl -k c -m ctrl
+check "copy focus sequence" "1 2 10" "$(ids "$out/copy.actions")"
+check "copy opens nothing" "" "$(cat "$out/brave.log" 2>/dev/null)"
+check "copy clipboard" "$url" "$(cat "$out/copy.clipboard" 2>/dev/null)"
 
 # Nothing focused on an empty workspace: New window is the default and returns to that
 # workspace after previewing a window elsewhere.
