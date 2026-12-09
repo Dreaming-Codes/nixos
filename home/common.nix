@@ -240,7 +240,7 @@ in {
   home.activation.rbwSessionTimeout = lib.hm.dag.entryAfter ["writeBoundary"] ''
     if [ -x ${pkgs.rbw}/bin/rbw ]; then
       ${pkgs.rbw}/bin/rbw config set lock_timeout 31536000
-      ${pkgs.rbw}/bin/rbw config set pinentry ${config.home.homeDirectory}/.local/state/nix/profiles/home-manager/home-path/bin/rbw-pinentry-kwallet
+      ${pkgs.rbw}/bin/rbw config set pinentry ${lib.getExe rbwPinentryKwallet}
     fi
   '';
 
