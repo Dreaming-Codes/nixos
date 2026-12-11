@@ -1,0 +1,209 @@
+diff --git a/src/input/mod.rs b/src/input/mod.rs
+index f1ad493..169d087 100644
+--- a/src/input/mod.rs
++++ b/src/input/mod.rs
+@@ -2983,7 +2983,7 @@ impl State {
+                 }
+ 
+                 if !is_overview_open {
+-                    self.niri.layout.activate_window(&window);
++                    self.niri.layout.activate_window_in_place(&window, true);
+                 }
+ 
+                 // FIXME: granular.
+@@ -3637,7 +3637,11 @@ impl State {
+                             }
+                         }
+ 
+-                        self.niri.layout.activate_window(&window);
++                        if is_overview_open {
++                            self.niri.layout.activate_window(&window);
++                        } else {
++                            self.niri.layout.activate_window_in_place(&window, true);
++                        }
+ 
+                         // FIXME: granular.
+                         self.niri.queue_redraw_all();
+@@ -4146,7 +4150,7 @@ impl State {
+                 );
+                 handle.set_grab(self, grab, serial);
+             } else if let Some((window, _)) = under.window {
+-                self.niri.layout.activate_window(&window);
++                self.niri.layout.activate_window_in_place(&window, true);
+ 
+                 // Check if we need to start a touch move grab.
+                 if mod_down {
+diff --git a/src/layout/mod.rs b/src/layout/mod.rs
+index 5c4dd63..de8fdeb 100644
+--- a/src/layout/mod.rs
++++ b/src/layout/mod.rs
+@@ -1583,6 +1583,41 @@ impl<W: LayoutElement> Layout<W> {
+         }
+     }
+ 
++    /// Activates a window without scrolling the view to it.
++    pub fn activate_window_in_place(&mut self, window: &W::Id, raise: bool) {
++        if let Some(InteractiveMoveState::Moving(move_)) = &self.interactive_move {
++            if move_.tile.window().id() == window {
++                return;
++            }
++        }
++
++        let MonitorSet::Normal {
++            monitors,
++            active_monitor_idx,
++            ..
++        } = &mut self.monitor_set
++        else {
++            return;
++        };
++
++        for (monitor_idx, mon) in monitors.iter_mut().enumerate() {
++            for (workspace_idx, ws) in mon.workspaces.iter_mut().enumerate() {
++                if ws.activate_window_in_place(window, raise) {
++                    *active_monitor_idx = monitor_idx;
++
++                    match &mon.workspace_switch {
++                        Some(WorkspaceSwitch::Gesture(gesture))
++                            if gesture.current_idx.floor() == workspace_idx as f64
++                                || gesture.current_idx.ceil() == workspace_idx as f64 => {}
++                        _ => mon.switch_workspace(workspace_idx),
++                    }
++
++                    return;
++                }
++            }
++        }
++    }
++
+     pub fn active_output(&self) -> Option<&Output> {
+         let MonitorSet::Normal {
+             monitors,
+diff --git a/src/layout/scrolling.rs b/src/layout/scrolling.rs
+index 007bcaf..d319764 100644
+--- a/src/layout/scrolling.rs
++++ b/src/layout/scrolling.rs
+@@ -67,6 +67,9 @@ pub struct ScrollingSpace<W: LayoutElement> {
+     /// View offset to restore after unfullscreening or unmaximizing.
+     view_offset_to_restore: Option<f64>,
+ 
++    /// Window activated in place. Commits in its column must not scroll it into view.
++    view_pinned: Option<W::Id>,
++
+     /// Windows in the closing animation.
+     closing_windows: Vec<ClosingWindow>,
+ 
+@@ -300,6 +303,7 @@ impl<W: LayoutElement> ScrollingSpace<W> {
+             view_offset: ViewOffset::Static(0.),
+             activate_prev_column_on_removal: None,
+             view_offset_to_restore: None,
++            view_pinned: None,
+             closing_windows: Vec::new(),
+             view_size,
+             working_area,
+@@ -796,6 +800,23 @@ impl<W: LayoutElement> ScrollingSpace<W> {
+             self.view_offset_to_restore = None;
+             self.interactive_resize = None;
+         }
++
++        self.view_pinned = None;
++    }
++
++    fn activate_column_in_place(&mut self, idx: usize, window: &W::Id) {
++        if self.active_column_idx == idx {
++            return;
++        }
++
++        let offset_delta = self.column_x(self.active_column_idx) - self.column_x(idx);
++        self.view_offset.offset(offset_delta);
++
++        self.active_column_idx = idx;
++        self.activate_prev_column_on_removal = None;
++        self.view_offset_to_restore = None;
++        self.interactive_resize = None;
++        self.view_pinned = Some(window.clone());
+     }
+ 
+     pub(super) fn insert_position(&self, pos: Point<f64, Logical>) -> InsertPosition {
+@@ -1386,7 +1407,16 @@ impl<W: LayoutElement> ScrollingSpace<W> {
+ 
+             // We might need to move the view to ensure the resized window is still visible. But
+             // only do it when the view isn't frozen by an interactive resize or a view gesture.
+-            if self.interactive_resize.is_none() && !self.view_offset.is_gesture() {
++            let keep_pinned = offset == 0.
++                && was_normal == is_normal
++                && self
++                    .view_pinned
++                    .as_ref()
++                    .is_some_and(|id| self.columns[col_idx].contains(id));
++            if self.interactive_resize.is_none() && !self.view_offset.is_gesture() && !keep_pinned
++            {
++                self.view_pinned = None;
++
+                 // Synchronize the horizontal view movement with the resize so that it looks nice.
+                 // This is especially important for always-centered view.
+                 let config = if ongoing_resize_anim {
+@@ -1445,6 +1475,18 @@ impl<W: LayoutElement> ScrollingSpace<W> {
+         true
+     }
+ 
++    pub fn activate_window_in_place(&mut self, window: &W::Id) -> bool {
++        let column_idx = self.columns.iter().position(|col| col.contains(window));
++        let Some(column_idx) = column_idx else {
++            return false;
++        };
++
++        self.columns[column_idx].activate_window(window);
++        self.activate_column_in_place(column_idx, window);
++
++        true
++    }
++
+     pub fn start_close_animation_for_window(
+         &mut self,
+         renderer: &mut GlesRenderer,
+diff --git a/src/layout/workspace.rs b/src/layout/workspace.rs
+index 49548a8..f465cab 100644
+--- a/src/layout/workspace.rs
++++ b/src/layout/workspace.rs
+@@ -1857,6 +1857,27 @@ impl<W: LayoutElement> Workspace<W> {
+         }
+     }
+ 
++    pub fn activate_window_in_place(&mut self, window: &W::Id, raise: bool) -> bool {
++        let floating = if raise {
++            self.floating.activate_window(window)
++        } else {
++            self.floating.activate_window_without_raising(window)
++        };
++        if floating {
++            self.floating_is_active = FloatingActive::Yes;
++            true
++        } else if self.scrolling.activate_window_in_place(window) {
++            self.floating_is_active = match self.floating_is_active {
++                FloatingActive::Yes if !raise => FloatingActive::NoButRaised,
++                FloatingActive::NoButRaised if !raise => FloatingActive::NoButRaised,
++                _ => FloatingActive::No,
++            };
++            true
++        } else {
++            false
++        }
++    }
++
+     pub(super) fn scrolling_insert_position(&self, pos: Point<f64, Logical>) -> InsertPosition {
+         self.scrolling.insert_position(pos)
+     }
+diff --git a/src/niri.rs b/src/niri.rs
+index ec40e01..81c33f0 100644
+--- a/src/niri.rs
++++ b/src/niri.rs
+@@ -6219,7 +6219,7 @@ impl Niri {
+                     }
+                 }
+ 
+-                self.layout.activate_window_without_raising(window);
++                self.layout.activate_window_in_place(window, false);
+                 self.layer_shell_on_demand_focus = None;
+             }
+         }
