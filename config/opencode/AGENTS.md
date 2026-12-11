@@ -5,3 +5,4 @@
 - JavaScript/TypeScript: default to **bun** (install, run, build, test). If the project already has `package-lock.json`, `yarn.lock`, or `pnpm-lock.yaml`, use the matching package manager instead.
 - Always add dependencies with the project’s package manager (`bun add`, `cargo add`, `go get`, `npm install`, etc.). Never hand-edit dependency lists (e.g. Cargo.toml, package.json) when the tool can do it; this keeps versions current.
 - When giving me an instruction to `cd` into a folder always give me the full path
+- When writing MR/PR descriptions, delegate the writing to a Gemini 4 Neon subagent when that model is available. If it is not, write the description yourself.
