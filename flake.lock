@@ -809,6 +809,22 @@
         "type": "github"
       }
     },
+    "rea-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796829321,
+        "narHash": "sha256-wZvS4bXZhXSVhERltCVCkLaIrmA/bAz0dDz014WsX5w=",
+        "owner": "smartworldarafath",
+        "repo": "REA_Skill",
+        "rev": "044cfbb5ff6964b987fd4838138c7cb080a4d11f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "smartworldarafath",
+        "repo": "REA_Skill",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "agent-skills": "agent-skills",
@@ -830,6 +846,7 @@
         "nixos-facter-modules": "nixos-facter-modules",
         "nixpkgs": "nixpkgs_7",
         "razer-laptop-controller": "razer-laptop-controller",
+        "rea-skills": "rea-skills",
         "sops-nix": "sops-nix"
       }
     },
