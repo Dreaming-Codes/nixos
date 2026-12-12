@@ -6,7 +6,6 @@
   ...
 }: let
   cfg = config.dreaming.cliProxyApi;
-  llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   cliProxyApi = import ../packages/cli-proxy-api {inherit inputs pkgs;};
   yq = "${pkgs.yq-go}/bin/yq";
   keyCommand = "${pkgs.coreutils}/bin/cat ${cfg.keyFile}";
@@ -156,7 +155,7 @@ in {
     };
     registryFile = lib.mkOption {
       type = lib.types.str;
-      default = "${llmAgents.cli-proxy-api.src}/internal/registry/models/models.json";
+      default = "${cliProxyApi.src}/internal/registry/models/models.json";
       readOnly = true;
     };
     defaultModel = lib.mkOption {
