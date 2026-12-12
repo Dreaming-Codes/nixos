@@ -1,6 +1,4 @@
-# CLIProxyAPIPlus with a complete Grok Build model list: Claude rows use the
-# messages backend, rows carry output limits and backend search, and image or
-# video generators stay out of the picker.
+# Label work and personal models and hide media generators in Codex and Claude Code.
 {
   inputs,
   pkgs,
@@ -19,7 +17,7 @@ in
     };
     vendorHash = "sha256-Z0FKOc6tCBhfOxbGyAMaR2N6U+pY6KlmeRKrIS2J6QQ=";
     ldflags = map (builtins.replaceStrings ["main.Version=${old.version}"] ["main.Version=${version}"]) old.ldflags;
-    patches = (old.patches or []) ++ [./grok-models.patch];
+    patches = (old.patches or []) ++ [./model-pickers.patch];
     meta =
       old.meta
       // {
