@@ -27,7 +27,7 @@
 
     if [ ! -s "$dir/management.env" ]; then
       key="$(${pkgs.openssl}/bin/openssl rand -hex 32)"
-      printf 'MANAGEMENT_PASSWORD=%s\nCPA_MANAGEMENT_KEY=%s\n' "$key" "$key" > "$dir/management.env"
+      printf 'MANAGEMENT_PASSWORD=%s\n' "$key" > "$dir/management.env"
     fi
 
     if [ ! -s "$dir/config.yaml" ]; then
@@ -50,13 +50,6 @@
     printf 'CPA_WORK_API_KEY=%s\nCPA_PERSONAL_API_KEY=%s\n' "$client_key" "$client_key" > "$env_dir/81-cli-proxy-api.conf"
     ${pkgs.systemd}/bin/systemctl --user set-environment \
       "CPA_WORK_API_KEY=$client_key" "CPA_PERSONAL_API_KEY=$client_key"
-  '';
-
-  # Keeper defaults to Asia/Shanghai and automatic-timezoned changes /etc/localtime.
-  keeperStart = pkgs.writeShellScript "cpa-usage-keeper-start" ''
-    tz="$(${pkgs.coreutils}/bin/readlink /etc/localtime)"
-    export TZ="''${tz#*/zoneinfo/}"
-    exec ${llmAgents.cpa-usage-keeper}/bin/cpa-usage-keeper
   '';
 
   quote = s: ''"${lib.escape ["\\" "\""] s}"'';
@@ -264,31 +257,6 @@ in {
         # Optional because ExecStartPre creates it on first start.
         EnvironmentFile = "-%h/.cli-proxy-api/management.env";
         WorkingDirectory = "%h";
-        Restart = "on-failure";
-      };
-    };
-
-    systemd.user.services.cpa-usage-keeper = {
-      Unit = {
-        Description = "CPA Usage Keeper";
-        BindsTo = ["cli-proxy-api.service"];
-        After = ["cli-proxy-api.service"];
-      };
-      Install.WantedBy = ["cli-proxy-api.service"];
-      Service = {
-        ExecStart = "${keeperStart}";
-        EnvironmentFile = "%h/.cli-proxy-api/management.env";
-        Environment = [
-          "CPA_BASE_URL=${cfg.url}"
-          "CPA_PUBLIC_URL=${cfg.url}"
-          "APP_HOST=127.0.0.1"
-          "APP_PORT=8318"
-          "AUTH_ENABLED=false"
-          "WORK_DIR=%S/cpa-usage-keeper"
-          "LOG_FILE_ENABLED=false"
-        ];
-        StateDirectory = "cpa-usage-keeper";
-        WorkingDirectory = "%S/cpa-usage-keeper";
         Restart = "on-failure";
       };
     };
