@@ -12,7 +12,7 @@
   llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   cliProxyApi = import ../../packages/cli-proxy-api {inherit inputs pkgs;};
   t3code = llmAgents.t3code.override {
-    providerPackages = with llmAgents; [claude-code codex grok opencode2];
+    providerPackages = with llmAgents; [claude-code codex opencode2];
   };
   # Upstream wrapper hard-sets AGENT_BROWSER_EXECUTABLE_PATH to chromium, so wrap the inner binary.
   agentBrowser = pkgs.runCommand "agent-browser-brave" {nativeBuildInputs = [pkgs.makeBinaryWrapper];} ''
@@ -128,7 +128,6 @@ in {
         cliProxyApi
         llmAgents.claude-code
         llmAgents.codex
-        llmAgents.grok
         llmAgents.opencode2
         llmAgents.grok-bot
         llmAgents.cursor-agent
