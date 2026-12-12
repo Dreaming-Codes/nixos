@@ -349,10 +349,10 @@ index 7f82e7d..1712632 100644
  func (r *ModelRegistry) convertModelToMap(model *ModelInfo, handlerType string) map[string]any {
  	if model == nil {
  		return nil
-@@ -1905,6 +1932,10 @@ func (r *ModelRegistry) convertModelToMap(model *ModelInfo, handlerType string)
- 		return result
+@@ -2209,6 +2236,10 @@ func (r *ModelRegistry) convertModelToMap(model *ModelInfo, handlerType string)
  
- 	case "claude":
+ 	case "claude", "kiro", "antigravity":
+ 		// Claude, Kiro, and Antigravity all use Claude-compatible format for Claude Code client
 +		// Claude Code lists every row in /model, and media generators cannot chat.
 +		if !OutputsText(model) {
 +			return nil
@@ -360,7 +360,7 @@ index 7f82e7d..1712632 100644
  		result := map[string]any{
  			"id":       model.ID,
  			"object":   "model",
-@@ -1914,11 +1945,9 @@ func (r *ModelRegistry) convertModelToMap(model *ModelInfo, handlerType string)
+@@ -2218,11 +2249,9 @@ func (r *ModelRegistry) convertModelToMap(model *ModelInfo, handlerType string)
  			result["created_at"] = time.Unix(model.Created, 0).UTC().Format(time.RFC3339)
  		}
  		result["type"] = "model"
@@ -372,6 +372,6 @@ index 7f82e7d..1712632 100644
 +		result["display_name"] = PrefixedDisplayName(model)
 +		// Claude Code shows this under the name; ids are cloaked in the list.
 +		result["description"] = model.ID
- 		maxInput := model.ContextLength
- 		if maxInput <= 0 {
- 			maxInput = DefaultClaudeMaxInputTokens
+ 		// Add thinking support for Claude Code client
+ 		// Claude Code checks for "thinking" field (simple boolean) to enable tab toggle
+ 		// Also add "extended_thinking" for detailed budget info
