@@ -93,8 +93,12 @@ in {
         path = inputs.anthropic-skills;
         subdir = "skills";
       };
+      rea = {
+        path = inputs.rea-skills;
+        subdir = "skills/rea-core";
+      };
     };
-    skills.enable = ["agent-browser" "agent-desktop" "agent-desktop-linux" "agent-slack" "frontend-design" "deslop" "control-cli" "control-ui"];
+    skills.enable = ["agent-browser" "agent-desktop" "agent-desktop-linux" "agent-slack" "frontend-design" "deslop" "control-cli" "control-ui" "reverse-engineer-anything"];
     # Cursor gets pstack skills and subagents exclusively through the plugin below.
     skills.explicit = lib.mapAttrs (_: skill: {
       from = "pstack";

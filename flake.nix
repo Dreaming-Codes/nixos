@@ -49,6 +49,10 @@
       url = "github:anthropics/skills";
       flake = false;
     };
+    rea-skills = {
+      url = "github:smartworldarafath/REA_Skill";
+      flake = false;
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
