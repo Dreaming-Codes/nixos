@@ -106,13 +106,37 @@ in {
       };
     };
     skills.enable = ["agent-browser" "agent-desktop" "agent-desktop-linux" "agent-slack" "frontend-design" "deslop" "control-cli" "control-ui"];
-    skills.enableAll = ["pstack"];
+    # Cursor gets pstack skills and subagents exclusively through the plugin below.
+    skills.explicit = lib.mapAttrs (_: skill: {
+      from = "pstack";
+      path = skill.relPath;
+      agents = ["claude" "codex"];
+    }) (lib.filterAttrs (_: skill: skill.source == "pstack") config.programs.agent-skills.catalog);
     subagents.enableAll = ["pstack"];
-    # Claude Code, Cursor, Grok Build and OpenCode scan ~/.claude/skills.
+    # Claude Code and OpenCode scan ~/.claude/skills.
     # Codex loads $CODEX_HOME/skills.
     targets.claude.enable = true;
     targets.codex.enable = true;
+    targets.cursor = {
+      enable = true;
+      structure = "copy-tree";
+      subagentsDest = null;
+    };
   };
+
+  # Cursor needs the full plugin, including its manifest, and rejects links into the Nix store.
+  home.activation.cursorPstack = let
+    sync = inputs.agent-skills.lib.agent-skills.mkSyncProgram {
+      inherit pkgs;
+      programName = "sync-cursor-pstack";
+      bundle = "${config.programs.agent-skills.sources.pstack.path}/pstack";
+      targets.cursor = {
+        dest = "$HOME/.cursor/plugins/local/pstack";
+        structure = "copy-tree";
+      };
+    };
+  in
+    lib.hm.dag.entryAfter ["linkGeneration"] "run ${lib.getExe sync}";
 
   programs.opencode = {
     enable = true;
