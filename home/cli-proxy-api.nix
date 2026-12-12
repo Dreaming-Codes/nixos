@@ -59,56 +59,6 @@
     exec ${llmAgents.cpa-usage-keeper}/bin/cpa-usage-keeper
   '';
 
-  grokAuth = pkgs.writeShellScript "grok-cli-proxy-api-auth" ''
-    printf '{"access_token":"%s"}\n' "$(${keyCommand})"
-  '';
-  # Keys home-manager owns, per table. [model.*] tables and the old
-  # cli-proxy-api provider are dropped so the CPA model list wins.
-  grokConfigAwk = pkgs.writeText "grok-config.awk" ''
-    BEGIN {
-      tables[1] = "[features]"; keys[1] = "managed_config"
-      lines[1] = "managed_config = false"
-      tables[2] = "[endpoints]"; keys[2] = "models_base_url"
-      lines[2] = "models_base_url = \"${cfg.url}/v1\""
-      tables[3] = "[auth]"; keys[3] = "auth_provider_command|auth_provider_label"
-      lines[3] = "auth_provider_command = \"${grokAuth}\"\nauth_provider_label = \"CLIProxyAPI\""
-      for (i = 1; i <= 3; i++) index_of[tables[i]] = i
-    }
-    /^# (nlk-gateway-models|cli-proxy-api) \(home-manager/ { next }
-    /^\[/ {
-      table = $0
-      sub(/[ \t]*(#.*)?$/, "", table)
-      skip = (table ~ /^\[model\./ || table ~ /^\[model_providers\.cli-proxy-api[].]/)
-      t = (table in index_of) ? index_of[table] : 0
-    }
-    skip { next }
-    t && $0 ~ ("^[ \t]*(" keys[t] ")[ \t]*=") { next }
-    # Model ids were personal-<id> slugs before the CPA list.
-    table == "[models]" { sub(/^[ \t]*default[ \t]*=[ \t]*"personal-/, "default = \"personal/") }
-    { out[n++] = $0 }
-    /^\[/ && t { out[n++] = lines[t]; seen[t] = 1 }
-    END {
-      while (n > 0 && out[n - 1] ~ /^[ \t]*$/) n--
-      for (i = 0; i < n; i++) print out[i]
-      for (i = 1; i <= 3; i++) if (!seen[i]) printf "%s%s\n%s\n", (n || i > 1 ? "\n" : ""), tables[i], lines[i]
-    }
-  '';
-  # Grok fetches models from CPA's /v1/models and signs in through grokAuth.
-  grokConfigSync = pkgs.writeShellScript "grok-cli-proxy-api-config" ''
-    set -euo pipefail
-    dir="$HOME/.grok"
-    config="$dir/config.toml"
-    mkdir -p "$dir"
-    rm -f "$dir/managed_config.toml"
-    tmp="$(${pkgs.coreutils}/bin/mktemp "$dir/.config.toml.XXXXXX")"
-    trap 'rm -f "$tmp"' EXIT
-
-    [ -f "$config" ] || : > "$config"
-    ${pkgs.gawk}/bin/awk -f ${grokConfigAwk} "$config" > "$tmp"
-    chmod 600 "$tmp"
-    mv "$tmp" "$config"
-  '';
-
   quote = s: ''"${lib.escape ["\\" "\""] s}"'';
   # Root assignments stay above any [table]. Keys after a header belong to that table.
   codexRoot = pkgs.writeText "codex-cli-proxy-api-root.toml" ''
@@ -302,8 +252,6 @@ in {
       run ${pkgs.coreutils}/bin/install -Dm644 ${opencodePlugin} "${config.xdg.configHome}/opencode/plugins/cpa-models/index.ts"
     '';
 
-    home.activation.grokCliProxyApi =
-      lib.hm.dag.entryAfter ["writeBoundary"] "run ${grokConfigSync}";
     home.activation.codexCliProxyApi =
       lib.hm.dag.entryAfter ["writeBoundary"] "run ${codexConfigSync}";
 
