@@ -24,6 +24,9 @@ in {
       daemonIOSchedClass = "idle";
 
       settings = {
+        # Below 1 GiB free, collect all unreferenced store paths.
+        min-free = 1024 * 1024 * 1024;
+
         # Enable parallel evaluation (Determinate Nix 3.11+)
         eval-cores = 0;
 
