@@ -23,12 +23,6 @@ in {
       daemonCPUSchedPolicy = "idle";
       daemonIOSchedClass = "idle";
 
-      # Do garbage collections whenever there is less than 3GB free space left
-      extraOptions = ''
-        max-free = ${toString (1024 * 1024 * 1024)}
-        min-free = ${toString (100 * 1024 * 1024)}
-      '';
-
       settings = {
         # Enable parallel evaluation (Determinate Nix 3.11+)
         eval-cores = 0;
