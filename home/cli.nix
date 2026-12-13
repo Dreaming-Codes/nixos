@@ -70,9 +70,9 @@ in {
       # https://github.com/cursor/plugins/tree/main/pstack
       pstack = {
         path = pkgs.applyPatches {
-          name = "pstack-t3code";
+          name = "pstack-local-swarm";
           src = inputs.cursor-plugins;
-          patches = [./pstack-t3code.patch];
+          patches = [./pstack-local-swarm.patch];
           postPatch = ''
             grep -rlF '~/.cursor/rules/pstack-models.mdc' pstack | while read -r f; do
               substituteInPlace "$f" --replace-fail '~/.cursor/rules/pstack-models.mdc' '~/.config/pstack-models.mdc'

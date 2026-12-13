@@ -1,0 +1,11 @@
+--- a/pstack/skills/swarm/SKILL.md
++++ b/pstack/skills/swarm/SKILL.md
+@@ -25,7 +25,5 @@
+ ## Phase B: Fan out
+
+-Spawn all N workers in one message with `subagent_type: generalPurpose`, `environment: "cloud"`, `run_in_background: true`, and the step 3 model, left unset for `auto` or `inherit-parent`. Use `environment: "local"` only when the worker needs access to something on the user's computer.
+-
+-When a worker must start from a non-default pushed branch, pass `cloud_base_branch`.
++Spawn all N workers in parallel in one message as local subagents with `subagent_type: generalPurpose`, `environment: "local"`, `run_in_background: false`, and the step 3 model, left unset for `auto` or `inherit-parent`.
+
+ Every brief stands alone. Include the goal, scope, exact slice or race arm, how to verify, and what to report. Reports use `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect reports `ISSUES` and lists every issue it can prove, not only the first.
