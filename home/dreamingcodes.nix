@@ -386,8 +386,24 @@ in {
     };
     gpg-agent = {
       enable = true;
-      pinentry.package = pkgs.pinentry-qt;
-      extraConfig = "pinentry-program ${pkgs.pinentry-qt}/bin/pinentry-qt";
+      enableBashIntegration = false;
+      enableFishIntegration = false;
+      pinentry.package = pkgs.writeShellApplication {
+        name = "pinentry";
+        runtimeInputs = [pkgs.systemd];
+        text = ''
+          # Services started before login don't inherit the desktop's display.
+          if [[ -z ''${DISPLAY:-} && -z ''${WAYLAND_DISPLAY:-} && ! -c ''${GPG_TTY:-} ]] &&
+            systemctl --user is-active --quiet graphical-session.target; then
+            while IFS='=' read -r key value; do
+              case "$key" in
+                DISPLAY|WAYLAND_DISPLAY|XAUTHORITY) export "$key=$value" ;;
+              esac
+            done < <(systemctl --user show-environment)
+          fi
+          exec ${pkgs.pinentry-qt}/bin/pinentry-qt "$@"
+        '';
+      };
     };
   };
 
@@ -419,6 +435,18 @@ in {
   };
 
   programs = {
+    # Interactive shell probes can run without a terminal.
+    bash.initExtra = ''
+      if [[ -t 0 ]]; then
+        GPG_TTY=$(tty)
+        export GPG_TTY
+      fi
+    '';
+    fish.interactiveShellInit = ''
+      if isatty stdin
+        set -gx GPG_TTY (tty)
+      end
+    '';
     gpg = {
       enable = true;
       settings = {
