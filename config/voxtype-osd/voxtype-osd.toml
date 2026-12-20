@@ -1,0 +1,3 @@
+name = "Dictation"
+layout = "custom"
+qml_entry = "Dictation.qml"
