@@ -371,6 +371,7 @@ in {
   };
 
   home.packages = [
+    pkgs.handy
     vibeMerge
     vibeCommit
     syncDmsKdeColors
