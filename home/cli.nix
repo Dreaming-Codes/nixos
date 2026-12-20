@@ -437,7 +437,13 @@ in {
       extraOptionOverrides = {
         WarnWeakCrypto = "no";
       };
-      matchBlocks."*" = {};
+      matchBlocks = {
+        "*" = {};
+        elysiumcraft = {
+          hostname = "ssh.elysiumcraft.it";
+          proxyCommand = "${pkgs.cloudflared}/bin/cloudflared access ssh --hostname ssh.elysiumcraft.it";
+        };
+      };
     };
 
     zoxide = {
