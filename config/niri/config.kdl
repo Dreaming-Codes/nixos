@@ -63,6 +63,11 @@ window-rule {
     default-window-height { fixed 1; }
 }
 
+binds {
+    Mod+V repeat=false hotkey-overlay-title="Toggle dictation to clipboard" { spawn "voxtype-control" "toggle"; }
+    Mod+Shift+V repeat=false hotkey-overlay-title="Cancel dictation" { spawn "voxtype-control" "cancel"; }
+}
+
 include "dms/colors.kdl"
 include "dms/cursor.kdl"
 include "dms/layout.kdl"
