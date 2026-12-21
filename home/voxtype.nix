@@ -25,6 +25,7 @@ in {
     settings = {
       engine = "parakeet";
       state_file = "auto";
+      audio.max_duration_secs = 600;
       osd = {
         enabled = true;
         frontend = "quickshell";
