@@ -316,7 +316,7 @@ in {
           echo "║  Super+F        Fullscreen                                    ║"
           echo "║  Super+O        Toggle floating                               ║"
           echo "║  Super+C        Clipboard (DMS)                               ║"
-          echo "║  Super+V        Toggle dictation to clipboard (Voxtype)       ║"
+          echo "║  Super+V        Toggle dictation to clipboard (Superwhisper)  ║"
           echo "║  Super+Shift+V  Cancel dictation                              ║"
           echo "║  Super+L        Lock screen                                   ║"
           echo "║  Super+Tab      Overview                                      ║"

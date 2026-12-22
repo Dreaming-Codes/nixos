@@ -65,6 +65,18 @@
   dmsPluginDefaults = builtins.fromJSON (
     builtins.readFile ../config/dms/defaults/plugin_settings.json
   );
+  superwhisperDefaults = pkgs.writeText "superwhisper-preferences.json" (builtins.toJSON {
+    toggleRecordingShortcut = "Super+V";
+    cancelRecordingShortcut = "Shift+Super+V";
+    pushToTalkShortcut = "";
+    autoPasteEnabled = false;
+    clipboardBehaviour = "default"; # Keep the transcript on the clipboard.
+    linux = {
+      voiceModelID = "parakeet-tdt-0.6b-v3-q4";
+      languageModelID = "s1-mini";
+      autoUnloadModels = true;
+    };
+  });
 in {
   imports = [
     inputs.superwhisper.homeManagerModules.default
@@ -76,6 +88,14 @@ in {
   home.activation.dreamingCodesMimeApps = lib.hm.dag.entryAfter ["writeBoundary"] ''
     ${mimes.bindMimes "Helix.desktop" mimes.textMimes}
     ${mimes.bindMimes "superwhisper-url.desktop" ["x-scheme-handler/superwhisper"]}
+  '';
+
+  # Superwhisper edits its preferences and generates niri/superwhisper.kdl at startup.
+  home.activation.superwhisperDefaults = lib.hm.dag.entryBetween ["reloadSystemd"] ["writeBoundary"] ''
+    prefs="${config.xdg.configHome}/superwhisper/preferences.json"
+    if [ ! -e "$prefs" ]; then
+      run ${pkgs.coreutils}/bin/install -Dm600 ${superwhisperDefaults} "$prefs"
+    fi
   '';
 
   # Install Rust toolchains and required components for Helix/rust-analyzer
