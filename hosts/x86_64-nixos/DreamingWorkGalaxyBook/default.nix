@@ -40,8 +40,7 @@
   # Copilot key -> Meta; see modules/hardware/galaxybook6-keys.nix.
   dreaming.hardware.galaxybook6-keys.enable = true;
 
-  boot.kernelModules = ["bfq"];
-  hardware.block.scheduler."nvme[0-9]*" = "bfq";
+  hardware.block.scheduler."nvme[0-9]*" = "mq-deadline";
 
   # Set battery charge limit to 80%
   services.udev.extraRules = ''

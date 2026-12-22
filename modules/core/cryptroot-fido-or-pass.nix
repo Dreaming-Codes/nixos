@@ -8,6 +8,14 @@
   cfg = config.dreaming.core.cryptroot-fido-or-pass;
   unlock = pkgs.callPackage (self + "/packages/cryptroot-fido-or-pass") {};
   cryptsetupUnit = "systemd-cryptsetup@${cfg.device}.service";
+  luks = config.boot.initrd.luks.devices.${cfg.device};
+  workqueueOpts = ["no-read-workqueue" "no-write-workqueue"];
+  # Share mapping flags, not the passphrase fallback's authentication options.
+  mappingOpts = lib.intersectLists
+    (luks.crypttabExtraOpts
+      ++ lib.optional luks.allowDiscards "discard"
+      ++ lib.optionals luks.bypassWorkqueues workqueueOpts)
+    (["discard" "same-cpu-crypt" "submit-from-crypt-cpus"] ++ workqueueOpts);
 in {
   options.dreaming.core.cryptroot-fido-or-pass = {
     enable = lib.mkEnableOption ''
@@ -65,6 +73,9 @@ in {
         {
           cryptroot-fido-or-pass = {
             description = "Unlock ${cfg.device} via FIDO2 (empty PIN defers to passphrase)";
+            environment.CRYPTROOT_FIDO_OPTIONS = lib.concatStringsSep "," (
+              ["fido2-device=auto" "headless" "token-timeout=10"] ++ mappingOpts
+            );
             wantedBy = ["cryptsetup.target"];
             before = [cryptsetupUnit];
             after =

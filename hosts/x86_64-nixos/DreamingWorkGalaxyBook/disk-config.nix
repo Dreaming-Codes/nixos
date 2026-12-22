@@ -29,6 +29,7 @@
             # passphrase-only so systemd-cryptsetup is the password fallback.
             settings = {
               allowDiscards = true;
+              crypttabExtraOpts = ["no-read-workqueue"];
             };
             content = {
               type = "filesystem";

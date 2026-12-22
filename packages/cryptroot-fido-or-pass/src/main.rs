@@ -15,7 +15,6 @@ use udev::{EventType, MonitorBuilder};
 
 const NAME: &str = "cryptroot";
 const SRC: &str = "/dev/disk/by-partlabel/disk-main-root";
-const FIDO_OPTS: &str = "fido2-device=auto,headless,discard,token-timeout=10";
 const PIN_TRIES: u32 = 3;
 const ATTACH_TIMEOUT: Duration = Duration::from_secs(60);
 const YUBICO_VENDOR: &str = "1050";
@@ -162,9 +161,9 @@ impl Fido {
         false
     }
 
-    async fn attach(pin: &str) -> bool {
+    async fn attach(pin: &str, options: &str) -> bool {
         let mut child = match Command::new("/bin/systemd-cryptsetup")
-            .args(["attach", NAME, SRC, "-", FIDO_OPTS])
+            .args(["attach", NAME, SRC, "-", options])
             .env("PIN", pin)
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -380,6 +379,8 @@ struct PinUnlock;
 
 impl PinUnlock {
     async fn run() -> Result<(), String> {
+        let options = std::env::var("CRYPTROOT_FIDO_OPTIONS")
+            .map_err(|e| format!("CRYPTROOT_FIDO_OPTIONS: {e}"))?;
         for _ in 0..PIN_TRIES {
             if Mapper::is_open(NAME) {
                 return Ok(());
@@ -392,7 +393,7 @@ impl PinUnlock {
                 None => return Err("passphrase selected".into()),
                 Some(pin) if pin.is_empty() => return Err("passphrase selected".into()),
                 Some(pin) => {
-                    if Fido::attach(&pin).await {
+                    if Fido::attach(&pin, &options).await {
                         return Ok(());
                     }
                     eprintln!("cryptroot-fido-or-pass: FIDO unlock failed, retrying");
