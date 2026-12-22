@@ -413,6 +413,9 @@ in {
     };
   };
 
+  # Superwhisper's generated Niri bindings bypass the launcher that sets the socket directory.
+  systemd.user.sessionVariables.SUPERWHISPER_RUNTIME = "$XDG_RUNTIME_DIR/superwhisper";
+
   # DreamingCodes-specific config files
   home.file.".config/niri/config.kdl" = {
     source = ../config/niri/config.kdl;
