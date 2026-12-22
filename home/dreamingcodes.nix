@@ -66,11 +66,16 @@
     builtins.readFile ../config/dms/defaults/plugin_settings.json
   );
 in {
-  imports = [./cli-proxy-api.nix ./voxtype.nix ./zed.nix];
+  imports = [
+    inputs.superwhisper.homeManagerModules.default
+    ./cli-proxy-api.nix
+    ./zed.nix
+  ];
 
   # Set default applications (DreamingCodes specific)
   home.activation.dreamingCodesMimeApps = lib.hm.dag.entryAfter ["writeBoundary"] ''
     ${mimes.bindMimes "Helix.desktop" mimes.textMimes}
+    ${mimes.bindMimes "superwhisper-url.desktop" ["x-scheme-handler/superwhisper"]}
   '';
 
   # Install Rust toolchains and required components for Helix/rust-analyzer
@@ -379,6 +384,7 @@ in {
   # Services
   services = {
     easyeffects.enable = true;
+    superwhisper.enable = true;
     kdeconnect = {
       enable = true;
       indicator = false; # at time of writing there's a bug that make this fail
