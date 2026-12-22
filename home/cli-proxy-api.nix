@@ -113,8 +113,8 @@
 
   # Claude Code always lists its alias rows; point and label them per prefix.
   claudeAliases = {
-    OPUS = ["claude-opus-5-5" "Opus 5.5"];
-    SONNET = ["claude-sonnet-5-5" "Sonnet 5.5"];
+    OPUS = ["claude-opus-5-6" "Opus 5.6"];
+    SONNET = ["claude-sonnet-5-6" "Sonnet 5.6"];
     HAIKU = ["claude-haiku-5-5" "Haiku 5.5"];
     FABLE = ["claude-fable-5-2" "Fable 5.2"];
   };
@@ -193,7 +193,7 @@ in {
     home.packages = lib.optional (hostPrefix != "personal") (pkgs.writeShellScriptBin "claude-personal" ''
       exec claude --settings ${claudeSettings "personal" {
         # A model saved in ~/.claude/settings.json would otherwise be a work model.
-        ANTHROPIC_MODEL = "personal/claude-opus-5-5";
+        ANTHROPIC_MODEL = "personal/claude-opus-5-6";
       }} "$@"
     '');
 

@@ -8,7 +8,7 @@
   wallpaperDest = "${config.home.homeDirectory}/Pictures/neuralink-4k.png";
 
   cpa = config.dreaming.cliProxyApi;
-  defaultModel = "work/claude-opus-5-5";
+  defaultModel = "work/claude-opus-5-6";
 in {
   # Stock OpenCode binary (cli.nix); work models go through CLIProxyAPI.
   programs.opencode.settings = {
