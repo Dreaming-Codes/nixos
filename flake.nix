@@ -70,6 +70,12 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nixcord = {
+      url = "github:4evy/nixcord";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-packages.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
 
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
