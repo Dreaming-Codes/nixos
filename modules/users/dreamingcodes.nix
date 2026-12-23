@@ -5,37 +5,7 @@
   nix-index-database,
   inputs,
   ...
-}: let
-  # Groups shared by all users
-  commonGroups = [
-    "networkmanager"
-    "docker"
-    "kvm"
-    "adbusers"
-    "input"
-    "plugdev"
-    "pipewire"
-    "wireshark"
-    "dialout"
-    "video"
-    "flatpak"
-    "nix"
-    "ydotool"
-  ];
-
-  # Admin-only groups (sudo + libvirt system access)
-  adminGroups = [
-    "wheel"
-    "libvirtd"
-  ];
-in {
-  # Export groups for use in other modules (e.g., desktop.nix for riccardo)
-  options.users.commonGroups = lib.mkOption {
-    type = lib.types.listOf lib.types.str;
-    default = commonGroups;
-    description = "Common groups shared by all users";
-  };
-
+}: {
   options.dreaming.users.dreamingcodes.enable =
     lib.mkEnableOption "primary user 'dreamingcodes' and Home Manager wiring"
     // {
@@ -65,7 +35,23 @@ in {
     users.users.dreamingcodes = {
       isNormalUser = true;
       description = "DreamingCodes";
-      extraGroups = commonGroups ++ adminGroups;
+      extraGroups = [
+        "networkmanager"
+        "docker"
+        "kvm"
+        "adbusers"
+        "input"
+        "plugdev"
+        "pipewire"
+        "wireshark"
+        "dialout"
+        "video"
+        "flatpak"
+        "nix"
+        "ydotool"
+        "wheel"
+        "libvirtd"
+      ];
       shell = pkgs.fish;
       openssh.authorizedKeys.keys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAVaA+L9bwCFPsPztLCjPa8V/vYgTuXVeEP55LcXS/vi"
