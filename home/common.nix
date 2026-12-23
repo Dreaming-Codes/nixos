@@ -164,6 +164,15 @@
   };
 
   mimes = import ../lib/mimes.nix;
+  # Mesa CCS on Intel Xe2+ makes Phoenix draw green/magenta garbage, same as Electron Discord.
+  discordPhoenix = pkgs.symlinkJoin {
+    name = "discord-phoenix";
+    paths = [config.programs.nixcord.finalPackage.phoenix];
+    nativeBuildInputs = [pkgs.makeWrapper];
+    postBuild = ''
+      wrapProgram $out/bin/discord-phoenix --set INTEL_DEBUG noccs
+    '';
+  };
 in {
   imports = [
     ../modules/nix-file-overlay/hm-module.nix
@@ -176,6 +185,7 @@ in {
     discord.phoenix = {
       enable = true;
       clientMod = "sunbird";
+      installPackage = false;
     };
     config.plugins.sunbird = {
       "anonymise-file-names".enable = true;
@@ -288,6 +298,7 @@ in {
 
   home.packages = [
     rbwPinentryKwallet
+    discordPhoenix
     # Shared niri binds still spawn `discord`.
     (pkgs.writeShellScriptBin "discord" ''
       exec discord-phoenix "$@"
