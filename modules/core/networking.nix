@@ -144,7 +144,7 @@ in {
       };
     };
 
-    services.cloudflare-warp.enable = true;
+    services.cloudflare-warp.enable = !config.dreaming.work.enable;
 
     hardware.wirelessRegulatoryDatabase = true;
 
