@@ -2,6 +2,7 @@
   pkgs,
   lib,
   config,
+  inputs,
   ...
 }: let
   # Get GCC include paths for clangd
@@ -167,7 +168,43 @@ in {
   imports = [
     ../modules/nix-file-overlay/hm-module.nix
     ./cli.nix
+    inputs.nixcord.homeModules.nixcord
   ];
+
+  programs.nixcord = {
+    enable = true;
+    discord.phoenix = {
+      enable = true;
+      clientMod = "sunbird";
+    };
+    config.plugins.sunbird = {
+      "anonymise-file-names".enable = true;
+      "better-folders".enable = true;
+      "call-timer".enable = true;
+      "clear-urls".enable = true;
+      "ctrl-enter-send".enable = true;
+      "disable-call-idle".enable = true;
+      fakenitro.enable = true;
+      "fix-embeds".enable = true;
+      "image-zoom".enable = true;
+      "member-count".enable = true;
+      "message-logger".enable = true;
+      "native-titlebar".enable = true;
+      "no-ads".enable = true;
+      "no-reply-mention".enable = true;
+      "no-telemetry".enable = true;
+      "pin-dms".enable = true;
+      "platform-indicators".enable = true;
+      "read-all".enable = true;
+      "scroll-speed-fix".enable = true;
+      "session-notifier".enable = true;
+      "show-me-your-name".enable = true;
+      "silent-message-toggle".enable = true;
+      "silent-typing".enable = true;
+      "spotify-tweaks".enable = true;
+      "valid-user".enable = true;
+    };
+  };
 
   programs.nix-file-overlay = {
     enable = true;
@@ -251,6 +288,13 @@ in {
 
   home.packages = [
     rbwPinentryKwallet
+    # Shared niri binds still spawn `discord`.
+    (pkgs.writeShellScriptBin "discord" ''
+      exec discord-phoenix "$@"
+    '')
+    (pkgs.writeShellScriptBin "Discord" ''
+      exec discord-phoenix "$@"
+    '')
   ];
 
   home.file.".config/clangd/config.yaml".source = clangdConfig;
