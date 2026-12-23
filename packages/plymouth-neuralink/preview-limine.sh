@@ -8,7 +8,6 @@ set -euo pipefail
 declare -A NATIVE=(
   [DreamingWorkGalaxyBook]=2880x1800
   [DreamingBlade]=1920x1080
-  [DreamingDesk]=2560x1440
 )
 gens=3 timeout=no wait=12 res=
 while getopts g:t:w:r: opt; do

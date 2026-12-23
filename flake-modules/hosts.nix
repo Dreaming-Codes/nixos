@@ -51,14 +51,8 @@ in {
       ];
     };
 
-    # Per-host extras + facter (Desk/Blade have facter.json).
+    # Per-host extras + facter.
     hosts = {
-      DreamingDesk.modules = [
-        inputs.nixos-facter-modules.nixosModules.facter
-        {facter.reportPath = ../hosts/x86_64-nixos/DreamingDesk/facter.json;}
-        {dreaming.users.riccardo.enable = true;}
-      ];
-
       DreamingBlade.modules = [
         inputs.nixos-facter-modules.nixosModules.facter
         {facter.reportPath = ../hosts/x86_64-nixos/DreamingBlade/facter.json;}
@@ -66,9 +60,7 @@ in {
         ../hosts/common-laptop.nix
       ];
 
-      # Provisioned fresh via disko (declarative disk layout in its
-      # disk-config.nix). The other hosts were installed manually and keep their
-      # by-uuid fileSystems. facter.json is wired only once generated on the machine.
+      # Provisioned via disko. Use facter.json once generated on the machine.
       DreamingWorkGalaxyBook.modules = let
         facterReport = ../hosts/x86_64-nixos/DreamingWorkGalaxyBook/facter.json;
       in
