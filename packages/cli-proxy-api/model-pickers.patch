@@ -2,7 +2,24 @@ diff --git a/internal/client/codex/models/models.go b/internal/client/codex/mode
 index 24d4287..0efaa62 100644
 --- a/internal/client/codex/models/models.go
 +++ b/internal/client/codex/models/models.go
-@@ -194,6 +194,17 @@ func applyCodexClientNonTemplatePriorities(result []map[string]any, templates ma
+@@ -174,6 +174,16 @@
+ 
+ 	applyCodexClientNonTemplatePriorities(result, templates)
+ 
++	// CPA filters audio for older Codex clients. Restore it only on the
++	// personal Astra route supported by our installed Codex.
++	if cmp, ok := compareDottedVersions(clientVersion, "0.179.0"); ok && cmp >= 0 {
++		for _, entry := range result {
++			if entry["slug"] == "personal/gpt-6.3-astra" {
++				entry["input_modalities"] = []any{"text", "image", "audio"}
++			}
++		}
++	}
++
+ 	sort.SliceStable(result, func(i, j int) bool {
+ 		return codexClientModelPriority(result[i]) < codexClientModelPriority(result[j])
+ 	})
+@@ -194,6 +204,17 @@ func applyCodexClientNonTemplatePriorities(result []map[string]any, templates ma
  		slug        string
  	}
  
@@ -20,7 +37,7 @@ index 24d4287..0efaa62 100644
  	pending := make([]nonTemplateEntry, 0)
  	for index, entry := range result {
  		slug := stringModelValue(entry, "slug")
-@@ -758,7 +769,7 @@ func isCodexClientImageOrVideoModel(id string) bool {
+@@ -758,7 +779,7 @@ func isCodexClientImageOrVideoModel(id string) bool {
  		target = strings.TrimSpace(target[idx+1:])
  	}
  	switch target {
