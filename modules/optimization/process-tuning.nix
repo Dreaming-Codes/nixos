@@ -56,6 +56,10 @@ in {
           type = "Doc-View";
         }
         {
+          name = "discord-phoenix";
+          type = "Chat";
+        }
+        {
           name = "helium";
           type = "Doc-View";
         }
