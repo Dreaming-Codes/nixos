@@ -447,7 +447,7 @@
 +					 &routing);
 +	for (i = 0; !ret && i < routing.num_routes; i++) {
 +		fmt.stream = i;
-+		ret = csi->ops->pad->set_fmt(csi, state, &fmt);
++		ret = csi->ops->pad->set_fmt(csi, NULL, state, &fmt);
 +	}
 +
 +unlock:
@@ -607,7 +607,13 @@
  }
  
  static int sc200pc_enum_mbus_code(struct v4l2_subdev *sd,
-@@ -967,50 +1192,20 @@
+@@ -947,4 +1172,5 @@
+ static int sc200pc_get_selection(struct v4l2_subdev *sd,
++				 const struct v4l2_subdev_client_info *ci,
+ 				 struct v4l2_subdev_state *state,
+ 				 struct v4l2_subdev_selection *sel)
+ {
+@@ -967,50 +1193,28 @@
  	}
  }
  
@@ -624,10 +630,11 @@
 -	return 0;
 -}
 -
--static int sc200pc_set_fmt(struct v4l2_subdev *sd,
--			   struct v4l2_subdev_state *state,
--			   struct v4l2_subdev_format *fmt)
--{
+ static int sc200pc_set_fmt(struct v4l2_subdev *sd,
++			   const struct v4l2_subdev_client_info *ci,
+ 			   struct v4l2_subdev_state *state,
+ 			   struct v4l2_subdev_format *fmt)
+ {
 -	struct sc200pc *sensor = to_sc200pc(sd);
 -
 -	mutex_lock(&sensor->lock);
@@ -642,8 +649,9 @@
 -
 -	mutex_unlock(&sensor->lock);
 -	return 0;
--}
--
++	return v4l2_subdev_get_fmt(sd, state, fmt);
+ }
+ 
  static const struct v4l2_subdev_video_ops sc200pc_video_ops = {
 -	.s_stream = sc200pc_s_stream,
 +	.s_stream = v4l2_subdev_s_stream_helper,
@@ -654,9 +662,8 @@
  	.enum_frame_size = sc200pc_enum_frame_size,
  	.enum_frame_interval = sc200pc_enum_frame_interval,
 -	.get_fmt = sc200pc_get_fmt,
--	.set_fmt = sc200pc_set_fmt,
 +	.get_fmt = v4l2_subdev_get_fmt,
-+	.set_fmt = v4l2_subdev_get_fmt,
+ 	.set_fmt = sc200pc_set_fmt,
  	.get_selection = sc200pc_get_selection,
 +	.get_frame_desc = sc200pc_get_frame_desc,
 +	.enable_streams = sc200pc_enable_streams,
@@ -664,7 +671,7 @@
  };
  
  static const struct v4l2_subdev_ops sc200pc_subdev_ops = {
-@@ -1018,6 +1213,10 @@
+@@ -1018,6 +1222,10 @@
  	.pad = &sc200pc_pad_ops,
  };
  
@@ -675,7 +682,7 @@
  static int sc200pc_parse_firmware(struct sc200pc *sensor)
  {
  	struct acpi_device *adev = ACPI_COMPANION(sensor->dev);
-@@ -1068,6 +1267,25 @@
+@@ -1068,6 +1276,25 @@
  	return 0;
  }
  
@@ -701,7 +708,7 @@
  static int sc200pc_probe(struct i2c_client *client)
  {
  	struct device *dev = &client->dev;
-@@ -1099,7 +1317,9 @@
+@@ -1099,7 +1326,9 @@
  		return ret;
  
  	v4l2_i2c_subdev_init(&sensor->sd, client, &sc200pc_subdev_ops);
@@ -712,7 +719,7 @@
  	sensor->pad.flags = MEDIA_PAD_FL_SOURCE;
  	sensor->sd.entity.function = MEDIA_ENT_F_CAM_SENSOR;
  
-@@ -1107,13 +1327,7 @@
+@@ -1107,13 +1336,7 @@
  	if (ret)
  		return ret;
  
@@ -727,7 +734,7 @@
  	if (ret)
  		goto err_entity_cleanup;
  
-@@ -1161,18 +1375,12 @@
+@@ -1161,18 +1384,12 @@
  					     SC200PC_EXPOSURE_MAX,
  					     1, SC200PC_EXPOSURE_DEFAULT);
  
@@ -747,7 +754,7 @@
  	sensor->digital_gain = v4l2_ctrl_new_std(&sensor->ctrls, &sc200pc_ctrl_ops,
  						 V4L2_CID_DIGITAL_GAIN,
  						 SC200PC_DIGITAL_GAIN_MIN,
-@@ -1185,6 +1393,13 @@
+@@ -1185,6 +1402,13 @@
  					     ARRAY_SIZE(sc200pc_test_pattern_menu) - 1,
  					     0, 0, sc200pc_test_pattern_menu);
  
@@ -761,7 +768,7 @@
  	/*
  	 * Register V4L2_CID_CAMERA_ORIENTATION and
  	 * V4L2_CID_CAMERA_SENSOR_ROTATION from firmware-node properties.
-@@ -1240,9 +1455,14 @@
+@@ -1240,9 +1464,14 @@
  	if (ret)
  		goto err_ctrls_free;
  
@@ -776,7 +783,7 @@
  		goto err_ctrls_free;
  	}
  
-@@ -1265,6 +1485,8 @@
+@@ -1265,6 +1494,8 @@
  	struct sc200pc *sensor = i2c_get_clientdata(client);
  
  	v4l2_async_unregister_subdev(&sensor->sd);

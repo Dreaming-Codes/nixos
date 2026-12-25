@@ -63,6 +63,6 @@ in
       homepage = "https://github.com/MarcoGlauser/galaxybook6-ultra-camera";
       license = lib.licenses.gpl2Only;
       platforms = ["x86_64-linux"];
-      broken = kernel.kernelOlder "7.0";
+      broken = kernel.kernelOlder "7.4";
     };
   }
