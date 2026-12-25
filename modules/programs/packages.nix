@@ -119,7 +119,7 @@ in {
         llmAgents.codex
         llmAgents.opencode2
         llmAgents.grok-bot
-        llmAgents.cursor-agent
+        llmAgents.grok
         t3code
         t3code.desktop
         adw-gtk3
