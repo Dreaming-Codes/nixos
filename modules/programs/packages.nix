@@ -72,6 +72,12 @@ in {
       generateCompletions = false;
     };
 
+    # Grok ignores the user-level sync opt-out with a stored Cursor team login.
+    environment.etc."grok/requirements.toml".text = ''
+      [features]
+      managed_config = false
+    '';
+
     programs.appimage = {
       enable = true;
       binfmt = true;
