@@ -158,6 +158,8 @@ in {
         };
       };
       plugin = [];
+      # Keeps project skills when OPENCODE_DISABLE_PROJECT_CONFIG=1.
+      skills = [".claude/skills" ".agents/skills" ".opencode/skills"];
       lsp.rust = {
         command = ["rust-analyzer"];
         initialization.rust-analyzer.check.command = "clippy";
