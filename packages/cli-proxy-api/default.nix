@@ -1,4 +1,5 @@
 # Label work and personal models and hide media generators in Codex and Claude Code.
+# Retry failed model catalog refreshes, which happen when the service starts before the network.
 {
   inputs,
   pkgs,
@@ -17,7 +18,7 @@ in
     };
     vendorHash = "sha256-Z0FKOc6tCBhfOxbGyAMaR2N6U+pY6KlmeRKrIS2J6QQ=";
     ldflags = map (builtins.replaceStrings ["main.Version=${old.version}"] ["main.Version=${version}"]) old.ldflags;
-    patches = (old.patches or []) ++ [./model-pickers.patch];
+    patches = (old.patches or []) ++ [./model-pickers.patch ./catalog-retry.patch];
     meta =
       old.meta
       // {
