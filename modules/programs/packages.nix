@@ -14,7 +14,20 @@
   t3code = llmAgents.t3code.override {
     providerPackages = with llmAgents; [claude-code codex opencode2];
   };
-  ardia = inputs.ardia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  # Match what nixpkgs' Brave gets: GPU identification and hardware video encoding.
+  ardia = inputs.ardia.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+    # Chromium dlopens libpci to read the GPU's PCI IDs. Without them it can't
+    # match its WebGPU interop allowlist, and pages get no WebGPU adapter.
+    appendRunpaths = (old.appendRunpaths or []) ++ ["${lib.getLib pkgs.pciutils}/lib"];
+    # Added at the exec so `ardia <command>` still reaches the CLI.
+    postInstall =
+      (old.postInstall or "")
+      + ''
+        substituteInPlace "$out/lib/ardia/ardia-launch" --replace-fail \
+          'exec "$browser" "$@"' \
+          'exec "$browser" --enable-features=AcceleratedVideoEncoder "$@"'
+      '';
+  });
   # Ardia's Command Line plugin links its CLI-only `ardia` into ~/.local/bin, ahead of the system one.
   ardiaBrowser = pkgs.writeShellScriptBin "ardia-browser" ''
     exec ${lib.getExe ardia} "$@"
