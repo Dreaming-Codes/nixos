@@ -46,6 +46,12 @@ in {
 
     boot.extraModulePackages = [sensorModules psys];
     boot.kernelModules = ["ipu_bridge" "sc200pc"];
+    # From Linux 7.4 intel_ipu6 claims IPU7 hardware by default. Only the staging intel_ipu7 driver
+    # provides the PSYS device and the media entity names the HAL needs.
+    boot.extraModprobeConfig = ''
+      options intel_ipu6 force_no_probe_ipu7=1
+      options intel_ipu7 force_probe=1
+    '';
 
     services.udev.extraRules = ''
       KERNEL=="ipu7-psys[0-9]*", GROUP="video", MODE="0660"
