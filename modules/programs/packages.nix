@@ -14,6 +14,11 @@
   t3code = llmAgents.t3code.override {
     providerPackages = with llmAgents; [claude-code codex opencode2];
   };
+  ardia = inputs.ardia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  # Ardia's Command Line plugin links its CLI-only `ardia` into ~/.local/bin, ahead of the system one.
+  ardiaBrowser = pkgs.writeShellScriptBin "ardia-browser" ''
+    exec ${lib.getExe ardia} "$@"
+  '';
   # Browser handler: the BrowserWindowPicker DMS plugin asks which Ardia window gets the link.
   # Without DMS or the plugin, the link opens in Ardia as usual.
   browserPicker = pkgs.symlinkJoin {
@@ -36,7 +41,7 @@
           esac
           # dms ipc call exits 0 even when the target is missing, so check the reply.
           if [ "$(dms ipc call browserWindowPicker open "$target" 2>/dev/null)" != ok ]; then
-            exec ardia "$target"
+            exec ardia-browser "$target"
           fi
         '';
       })
@@ -180,7 +185,8 @@ in {
 
         rustscan
 
-        inputs.ardia.packages.${stdenv.hostPlatform.system}.default
+        ardia
+        ardiaBrowser
         brave
         browserPicker
 

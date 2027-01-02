@@ -93,7 +93,7 @@ Item {
         if (entry)
             SessionService.launchDesktopEntry(entry, false, args);
         else
-            Quickshell.execDetached(["ardia"].concat(args));
+            Quickshell.execDetached(["ardia-browser"].concat(args));
     }
 
     function openNewWindow(url) {
