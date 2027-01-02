@@ -14,7 +14,7 @@ Item {
     property string pluginId: ""
     property var pluginService: null
 
-    // Long enough for a cold Brave start to map its first window.
+    // Long enough for a cold Ardia start to map its first window.
     readonly property int newWindowTimeoutMs: 10000
 
     property string url: ""
@@ -33,7 +33,7 @@ Item {
     property point lastPointer: Qt.point(NaN, NaN)
     property bool pointerMoved: false
 
-    property var braveBefore: []
+    property var ardiaBefore: []
 
     readonly property var newWindowRow: ({
             kind: "new"
@@ -84,28 +84,29 @@ Item {
                 modal.close();
     }
 
-    function braveIds() {
-        return NiriService.windows.filter(Order.isBrave).map(w => w.id);
+    function ardiaIds() {
+        return NiriService.windows.filter(Order.isArdia).map(w => w.id);
     }
 
-    function launchBrave(args) {
-        const entry = DesktopEntries.heuristicLookup(Order.BRAVE_APP_ID);
+    function launchArdia(args) {
+        const entry = DesktopEntries.heuristicLookup(Order.ARDIA_APP_ID);
         if (entry)
             SessionService.launchDesktopEntry(entry, false, args);
         else
-            Quickshell.execDetached(["brave"].concat(args));
+            Quickshell.execDetached(["ardia"].concat(args));
     }
 
     function openNewWindow(url) {
-        braveBefore = braveIds();
+        ardiaBefore = ardiaIds();
         newWindowTimeout.restart();
-        launchBrave(["--new-window", url]);
+        // On a cold start --new-window adds a window beside the restored session.
+        launchArdia(ardiaBefore.length ? ["--new-window", url] : [url]);
     }
 
     function checkNewWindow() {
         if (!newWindowTimeout.running)
             return;
-        const opened = NiriService.windows.find(w => Order.isBrave(w) && !braveBefore.includes(w.id));
+        const opened = NiriService.windows.find(w => Order.isArdia(w) && !ardiaBefore.includes(w.id));
         if (!opened)
             return;
         newWindowTimeout.stop();
@@ -120,7 +121,7 @@ Item {
         if (!chosen)
             return;
         if (row.kind === "window")
-            launchBrave([url]);
+            launchArdia([url]);
         else
             openNewWindow(url);
     }
@@ -156,10 +157,10 @@ Item {
     IpcHandler {
         target: "browserWindowPicker"
 
-        // browser-picker opens the link in Brave itself unless this answers "ok".
+        // browser-picker opens the link in Ardia itself unless this answers "ok".
         function open(url: string): string {
             if (!CompositorService.isNiri) {
-                root.launchBrave([url]);
+                root.launchArdia([url]);
                 return "ok";
             }
             // Focus now follows the preview, so keep the origin and menu of the open picker.
@@ -321,7 +322,7 @@ Item {
                                     iconType: "material"
                                 } : {
                                     name: delegate.modelData.title ?? "",
-                                    icon: Order.BRAVE_APP_ID,
+                                    icon: Order.ARDIA_APP_ID,
                                     iconType: "image"
                                 }
                                 onPointerMoved: {

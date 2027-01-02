@@ -2,8 +2,8 @@
   "windows": [
     {
       "id": 4,
-      "title": "YouTube - Brave",
-      "app_id": "brave-browser",
+      "title": "YouTube",
+      "app_id": "ardia",
       "pid": null,
       "workspace_id": 2,
       "is_focused": false,

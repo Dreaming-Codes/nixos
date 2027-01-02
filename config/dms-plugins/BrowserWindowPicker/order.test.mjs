@@ -17,7 +17,7 @@ const win = (id, app_id, ws, pos) => ({
     is_floating: pos === null,
     layout: { pos_in_scrolling_layout: pos },
 });
-const brave = (id, ws, pos) => win(id, "brave-browser", ws, pos);
+const ardia = (id, ws, pos) => win(id, "ardia", ws, pos);
 const ws = (id, idx, output, focused, active) => ({
     id,
     idx,
@@ -34,25 +34,25 @@ const target = (m, selected) => label(m.rows[m.selectable[selected]]);
 
 test("current workspace: nearest first, tie goes left, floating last", () => {
     const windows = [
-        brave(1, 10, [1, 1]),
-        brave(2, 10, [5, 1]),
-        brave(3, 10, null),
-        brave(4, 10, [2, 1]),
+        ardia(1, 10, [1, 1]),
+        ardia(2, 10, [5, 1]),
+        ardia(3, 10, null),
+        ardia(4, 10, [2, 1]),
         win(5, "kitty", 10, [3, 1]),
-        brave(6, 10, [4, 1]),
+        ardia(6, 10, [4, 1]),
     ];
     const m = menu(windows, [ws(10, 1, "DP-1", true, null)], 5);
     assert.deepEqual(labels(m), ["new", "4", "6", "1", "2", "3"]);
     assert.equal(target(m, m.default), "4");
 });
 
-test("brave source is nearest and tile distance breaks column ties", () => {
-    const windows = [brave(1, 10, [2, 1]), brave(2, 10, [2, 3]), brave(3, 10, [2, 2]), brave(4, 10, [1, 1])];
+test("ardia source is nearest and tile distance breaks column ties", () => {
+    const windows = [ardia(1, 10, [2, 1]), ardia(2, 10, [2, 3]), ardia(3, 10, [2, 2]), ardia(4, 10, [1, 1])];
     assert.deepEqual(labels(menu(windows, [ws(10, 1, "DP-1", true, null)], 2)), ["new", "2", "3", "1", "4"]);
 });
 
 test("falls back to the active window when the source is elsewhere or none", () => {
-    const windows = [brave(1, 10, [1, 1]), brave(2, 10, [3, 1]), brave(3, 10, [4, 1]), win(9, "kitty", 20, [1, 1])];
+    const windows = [ardia(1, 10, [1, 1]), ardia(2, 10, [3, 1]), ardia(3, 10, [4, 1]), win(9, "kitty", 20, [1, 1])];
     const workspaces = [ws(10, 1, "DP-1", true, 3), ws(20, 2, "DP-1", false, 9)];
     const fromElsewhere = menu(windows, workspaces, 9);
     assert.deepEqual(labels(fromElsewhere), ["new", "3", "2", "1"]);
@@ -61,12 +61,12 @@ test("falls back to the active window when the source is elsewhere or none", () 
 
 test("other workspaces follow in output then idx order with headers", () => {
     const windows = [
-        brave(1, 10, [1, 1]),
-        brave(2, 30, [2, 1]),
-        brave(3, 30, null),
-        brave(4, 30, [1, 2]),
-        brave(5, 20, [1, 1]),
-        brave(6, 40, [1, 1]),
+        ardia(1, 10, [1, 1]),
+        ardia(2, 30, [2, 1]),
+        ardia(3, 30, null),
+        ardia(4, 30, [1, 2]),
+        ardia(5, 20, [1, 1]),
+        ardia(6, 40, [1, 1]),
     ];
     const workspaces = [
         ws(40, 1, "HDMI-A-1", false, null),
@@ -91,23 +91,23 @@ test("other workspaces follow in output then idx order with headers", () => {
 
 test("single output headers omit the output", () => {
     const workspaces = [ws(10, 1, "DP-1", true, null), ws(20, 2, "DP-1", false, null)];
-    assert.deepEqual(labels(menu([brave(1, 20, [1, 1])], workspaces, null)), ["new", "[2]", "1"]);
+    assert.deepEqual(labels(menu([ardia(1, 20, [1, 1])], workspaces, null)), ["new", "[2]", "1"]);
 });
 
 test("PWA windows are excluded", () => {
-    const windows = [win(1, "brave-mjoklplbddabcmpepnokjaffbmgbkkgg-Default", 10, [1, 1]), brave(2, 10, [2, 1])];
+    const windows = [win(1, "chrome-example.com__-Default", 10, [1, 1]), ardia(2, 10, [2, 1])];
     assert.deepEqual(labels(menu(windows, [ws(10, 1, "DP-1", true, null)], null)), ["new", "2"]);
 });
 
-test("default is New window without a current-workspace Brave window", () => {
+test("default is New window without a current-workspace Ardia window", () => {
     const workspaces = [ws(10, 1, "DP-1", true, null), ws(20, 2, "DP-1", false, null)];
-    const m = menu([brave(1, 20, [1, 1])], workspaces, null);
+    const m = menu([ardia(1, 20, [1, 1])], workspaces, null);
     assert.equal(target(m, m.default), "new");
 });
 
 test("headers are not selectable", () => {
     const workspaces = [ws(10, 1, "DP-1", true, null), ws(20, 2, "DP-1", false, null)];
-    const m = menu([brave(1, 20, [1, 1]), brave(2, 20, [2, 1])], workspaces, null);
+    const m = menu([ardia(1, 20, [1, 1]), ardia(2, 20, [2, 1])], workspaces, null);
     assert.deepEqual(
         m.selectable.map((_, i) => target(m, i)),
         ["new", "1", "2"],

@@ -60,6 +60,10 @@ in {
           type = "Chat";
         }
         {
+          name = "ardia";
+          type = "Doc-View";
+        }
+        {
           name = "helium";
           type = "Doc-View";
         }

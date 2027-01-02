@@ -55,10 +55,14 @@ in {
   programs.agent-skills = {
     enable = true;
     sources = {
-      agent-browser = {
-        path = llmAgents.agent-browser.src;
-        subdir = "skills";
-      };
+      # Ardia's own installer can't keep a skill in these synced folders.
+      ardia.path = pkgs.runCommand "ardia-skills" {} ''
+        export HOME=$TMPDIR ARDIA_TELEMETRY=0
+        ${inputs.ardia.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/ardia-cli skills install --project --no-cua
+        # Without Ardia's ownership marker, `ardia skills refresh` leaves the synced copy alone.
+        rm .agents/skills/ardia/.ardia-skill
+        cp -r .agents/skills $out
+      '';
       agent-desktop = {
         path = llmAgents.agent-desktop.src;
         subdir = "skills";
@@ -98,7 +102,7 @@ in {
         subdir = "skills/rea-core";
       };
     };
-    skills.enable = ["agent-browser" "agent-desktop" "agent-desktop-linux" "agent-slack" "frontend-design" "deslop" "control-cli" "control-ui" "reverse-engineer-anything"];
+    skills.enable = ["ardia" "agent-desktop" "agent-desktop-linux" "agent-slack" "frontend-design" "deslop" "control-cli" "control-ui" "reverse-engineer-anything"];
     # Cursor gets pstack skills and subagents exclusively through the plugin below.
     skills.explicit = lib.mapAttrs (_: skill: {
       from = "pstack";
@@ -312,7 +316,7 @@ in {
           echo "║  COMPOSITOR (niri)                                           ║"
           echo "╠═══════════════════════════════════════════════════════════════╣"
           echo "║  Super+Space    Open terminal (zellij)                        ║"
-          echo "║  Super+W        Open browser (brave)                          ║"
+          echo "║  Super+W        Open browser (ardia)                          ║"
            echo "║  Super+X        Open DMS Spotlight                            ║"
           echo "║  Super+Q        Close window                                  ║"
           echo "║  Super+F        Fullscreen                                    ║"

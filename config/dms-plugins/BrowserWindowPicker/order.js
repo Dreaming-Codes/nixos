@@ -1,7 +1,7 @@
-var BRAVE_APP_ID = "brave-browser";
+var ARDIA_APP_ID = "ardia";
 
-function isBrave(w) {
-    return w.app_id === BRAVE_APP_ID;
+function isArdia(w) {
+    return w.app_id === ARDIA_APP_ID;
 }
 
 function compareKeys(a, b) {
@@ -34,9 +34,9 @@ function sortedRows(group, anchor) {
 }
 
 function menu(windows, workspaces, sourceId) {
-    var brave = windows.filter(isBrave);
+    var ardia = windows.filter(isArdia);
     function on(ws) {
-        return brave.filter(function (w) {
+        return ardia.filter(function (w) {
             return w.workspace_id === ws.id;
         });
     }

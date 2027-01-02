@@ -1,9 +1,10 @@
 """Fake niri IPC socket: serves a fixture, streams events, logs actions.
 
-usage: fake_niri.py SOCKET FIXTURE.json LOG BRAVE_LOG
+usage: fake_niri.py SOCKET FIXTURE.json LOG ARDIA_LOG
 
-Each `--new-window` line the stub brave writes to BRAVE_LOG maps a new Brave window
-(ids from 100) on the focused workspace and streams it, as real Brave would.
+Each `--new-window` line the stub ardia writes to ARDIA_LOG, and any line while no Ardia
+window exists, maps a new Ardia window (ids from 100) on the focused workspace and streams
+it, as real Ardia would.
 """
 
 import json
@@ -13,7 +14,7 @@ import sys
 import threading
 import time
 
-sock_path, fixture_path, log_path, brave_log = sys.argv[1:5]
+sock_path, fixture_path, log_path, ardia_log = sys.argv[1:5]
 fixture = json.load(open(fixture_path))
 windows = {w["id"]: w for w in fixture["windows"]}
 workspaces = {ws["id"]: ws for ws in fixture["workspaces"]}
@@ -45,9 +46,12 @@ def focus_workspace(ws_id, window_id):
     broadcast({"WindowFocusChanged": {"id": window_id}})
 
 
-def map_new_brave_windows():
+cold_start = not any(w["app_id"] == "ardia" for w in fixture["windows"])
+
+
+def map_new_ardia_windows():
     try:
-        opened = sum("--new-window" in line for line in open(brave_log))
+        opened = sum(cold_start or "--new-window" in line for line in open(ardia_log))
     except FileNotFoundError:
         return
     for i in range(opened):
@@ -57,18 +61,18 @@ def map_new_brave_windows():
         windows[wid] = {
             **next(iter(fixture["windows"])),
             "id": wid,
-            "title": "New Brave window",
-            "app_id": "brave-browser",
+            "title": "New Ardia window",
+            "app_id": "ardia",
             "workspace_id": focused_workspace()["id"],
             "is_focused": False,
         }
         broadcast({"WindowOpenedOrChanged": {"window": windows[wid]}})
 
 
-def watch_brave():
+def watch_ardia():
     while True:
         with lock:
-            map_new_brave_windows()
+            map_new_ardia_windows()
         time.sleep(0.05)
 
 
@@ -115,7 +119,7 @@ if os.path.exists(sock_path):
 server = socket.socket(socket.AF_UNIX)
 server.bind(sock_path)
 server.listen()
-threading.Thread(target=watch_brave, daemon=True).start()
+threading.Thread(target=watch_ardia, daemon=True).start()
 while True:
     conn, _ = server.accept()
     threading.Thread(target=serve, args=(conn,), daemon=True).start()

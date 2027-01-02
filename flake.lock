@@ -37,6 +37,28 @@
         "type": "github"
       }
     },
+    "ardia": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "dir": "packaging/nix",
+        "lastModified": 1798864206,
+        "narHash": "sha256-jhvxl5l97Kapjk6AUrKCe5tX5Q/qoV1iAsBDlfuYzxY=",
+        "owner": "ardia-browser",
+        "repo": "ardia",
+        "rev": "8ce033c1291aa2683c2a1ca52bbfc284f5cb7c93",
+        "type": "github"
+      },
+      "original": {
+        "dir": "packaging/nix",
+        "owner": "ardia-browser",
+        "repo": "ardia",
+        "type": "github"
+      }
+    },
     "bdwgc": {
       "flake": false,
       "locked": {
@@ -893,6 +915,7 @@
       "inputs": {
         "agent-skills": "agent-skills",
         "anthropic-skills": "anthropic-skills",
+        "ardia": "ardia",
         "cursor-plugins": "cursor-plugins",
         "determinate": "determinate",
         "disko": "disko",

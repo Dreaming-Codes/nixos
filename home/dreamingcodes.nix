@@ -298,6 +298,9 @@ in {
         printf '\ninclude "dms/%s"\n' "$target" >> "$NIRI_CONF"
       fi
     done
+
+    # binds.kdl is only seeded once, so move binds from before the switch to Ardia.
+    ${pkgs.gnused}/bin/sed -i 's/spawn "brave"/spawn "ardia"/g' "$DMS_DIR/binds.kdl"
   '';
 
   # Virt-manager dconf settings (qemu:///system access)
