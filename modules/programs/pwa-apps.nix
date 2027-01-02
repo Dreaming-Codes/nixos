@@ -62,7 +62,7 @@ in {
 
     browser = lib.mkOption {
       type = lib.types.str;
-      default = "ardia";
+      default = "ardia-browser";
       description = "Browser command used to open PWA windows (must support --app=).";
     };
 

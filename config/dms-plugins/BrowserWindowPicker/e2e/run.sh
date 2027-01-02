@@ -34,15 +34,15 @@ touch "$XDG_CONFIG_HOME/dms/.firstlaunch"
 version=$(dms version | grep -o '[0-9]\+\.[0-9]\+' | head -1)
 echo "$version" >"$XDG_CONFIG_HOME/dms/.changelog-$version"
 
-cat >"$out/bin/ardia" <<EOF
+cat >"$out/bin/ardia-browser" <<EOF
 #!/bin/sh
 printf '%s\n' "\$*" >>"$out/ardia.log"
 EOF
 # DMS launches Ardia through its desktop entry; the stub stands in for it.
-printf '[Desktop Entry]\nType=Application\nName=Ardia\nExec=ardia %%U\n' >"$out/share/applications/ardia.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Ardia\nExec=ardia-browser %%U\n' >"$out/share/applications/ardia.desktop"
 # `niri msg -j outputs` and friends; DMS tolerates empty answers.
 printf '#!/bin/sh\necho "{}"\n' >"$out/bin/niri"
-chmod +x "$out/bin/ardia" "$out/bin/niri"
+chmod +x "$out/bin/ardia-browser" "$out/bin/niri"
 
 pids=()
 trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT
