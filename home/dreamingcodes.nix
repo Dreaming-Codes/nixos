@@ -284,7 +284,6 @@ in {
     }
 
     seed_file "$DMS_DIR/alttab.kdl" "${../config/niri/dms/alttab.kdl}"
-    seed_file "$DMS_DIR/binds.kdl" "${../config/niri/dms/binds.kdl}"
     seed_file "$DMS_DIR/colors.kdl" "${../config/niri/dms/colors.kdl}"
     seed_file "$DMS_DIR/cursor.kdl" "${../config/niri/dms/cursor.kdl}"
     seed_file "$DMS_DIR/host-local.kdl" "${../config/niri/dms/host-local.kdl}"
@@ -298,9 +297,6 @@ in {
         printf '\ninclude "dms/%s"\n' "$target" >> "$NIRI_CONF"
       fi
     done
-
-    # binds.kdl is only seeded once, so move binds from before the switch to Ardia.
-    ${pkgs.gnused}/bin/sed -i 's/spawn "brave"/spawn "ardia"/g' "$DMS_DIR/binds.kdl"
   '';
 
   # Virt-manager dconf settings (qemu:///system access)
@@ -422,6 +418,11 @@ in {
   # DreamingCodes-specific config files
   home.file.".config/niri/config.kdl" = {
     source = ../config/niri/config.kdl;
+    force = true;
+  };
+
+  home.file.".config/niri/binds.kdl" = {
+    source = ../config/niri/binds.kdl;
     force = true;
   };
 
