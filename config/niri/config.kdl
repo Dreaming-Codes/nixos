@@ -71,5 +71,7 @@ include "dms/layout.kdl"
 include "dms/alttab.kdl"
 include "dms/outputs.kdl"
 include "dms/windowrules.kdl"
+include "binds.kdl"
+// Later includes win, so binds changed in DMS override the ones above.
 include "dms/binds.kdl"
 include "dms/host-local.kdl"
