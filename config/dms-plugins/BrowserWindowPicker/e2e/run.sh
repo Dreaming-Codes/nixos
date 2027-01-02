@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Drives the real DMS with the BrowserWindowPicker plugin in headless sway, against a fake niri socket.
-# DMS, quickshell, the plugin and the browser-picker script all come from the DreamingBlade config.
+# DMS, the plugin and the browser-picker script all come from the DreamingBlade config.
 # usage (from the flake root): config/dms-plugins/BrowserWindowPicker/e2e/run.sh [OUT_DIR]
 set -euo pipefail
 
@@ -13,7 +13,6 @@ host=".#nixosConfigurations.DreamingBlade.config"
 tool() { nix build --no-link --print-out-paths --inputs-from "$flake" "nixpkgs#$1" | head -1; }
 system() { (cd "$flake" && nix build --no-link --print-out-paths "$host.$1" | head -1); }
 dms=$(system programs.dux-shell.package)
-quickshell=$(system programs.dux-shell.quickshell.package)
 plugin=$(cd "$flake" && nix eval --raw "$host.environment.etc.\"xdg/quickshell/dms-plugins/BrowserWindowPicker\".source")
 picker=$(nix build --no-link --print-out-paths --impure --expr "
   builtins.head (builtins.filter (p: (p.name or \"\") == \"browser-picker\")
@@ -24,7 +23,7 @@ export XDG_RUNTIME_DIR="$out/run" XDG_CONFIG_HOME="$out/config" XDG_STATE_HOME="
 export XDG_CACHE_HOME="$out/cache" XDG_DATA_HOME="$out/data" XDG_DATA_DIRS="$out/share"
 mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 mkdir -p "$out/bin" "$out/compositor" "$out/share/applications" "$XDG_CONFIG_HOME/dms/plugins"
-export PATH="$picker/bin:$dms/bin:$quickshell/bin:$(tool grim)/bin:$(tool wtype)/bin:$(tool wl-clipboard)/bin:$(tool dbus)/bin:$out/bin:$PATH"
+export PATH="$picker/bin:$dms/bin:$(tool grim)/bin:$(tool wtype)/bin:$(tool wl-clipboard)/bin:$(tool dbus)/bin:$out/bin:$PATH"
 unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET
 export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBGL_ALWAYS_SOFTWARE=1
 
@@ -35,15 +34,15 @@ touch "$XDG_CONFIG_HOME/dms/.firstlaunch"
 version=$(dms version | grep -o '[0-9]\+\.[0-9]\+' | head -1)
 echo "$version" >"$XDG_CONFIG_HOME/dms/.changelog-$version"
 
-cat >"$out/bin/brave" <<EOF
+cat >"$out/bin/ardia" <<EOF
 #!/bin/sh
-printf '%s\n' "\$*" >>"$out/brave.log"
+printf '%s\n' "\$*" >>"$out/ardia.log"
 EOF
-# DMS launches Brave through its desktop entry; the stub stands in for it.
-printf '[Desktop Entry]\nType=Application\nName=Brave\nExec=brave %%U\n' >"$out/share/applications/brave-browser.desktop"
+# DMS launches Ardia through its desktop entry; the stub stands in for it.
+printf '[Desktop Entry]\nType=Application\nName=Ardia\nExec=ardia %%U\n' >"$out/share/applications/ardia.desktop"
 # `niri msg -j outputs` and friends; DMS tolerates empty answers.
 printf '#!/bin/sh\necho "{}"\n' >"$out/bin/niri"
-chmod +x "$out/bin/brave" "$out/bin/niri"
+chmod +x "$out/bin/ardia" "$out/bin/niri"
 
 pids=()
 trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT
@@ -74,16 +73,24 @@ scenario() {
   if [ "${PLUGIN:-on}" = off ]; then ready="Detected niri" enabled=false; fi
   echo "{\"browserWindowPicker\": {\"enabled\": $enabled}}" >"$XDG_CONFIG_HOME/dms/plugin_settings.json"
   : >"$out/$name.actions"
-  rm -f "$out/brave.log"
+  rm -f "$out/ardia.log"
   export NIRI_SOCKET="$out/$name.sock"
-  python3 -I "$here/fake_niri.py" "$NIRI_SOCKET" "$here/$fixture" "$out/$name.actions" "$out/brave.log" &
+  python3 -I "$here/fake_niri.py" "$NIRI_SOCKET" "$here/$fixture" "$out/$name.actions" "$out/ardia.log" &
   local niri=$!
   until [ -S "$NIRI_SOCKET" ]; do sleep 0.1; done
-  setsid dbus-run-session -- dms run >"$out/$name.dms.log" 2>&1 &
-  local shell=$!
-  local waited=0
-  until grep -q "$ready" "$out/$name.dms.log" || [ $waited -ge 600 ]; do
-    sleep 0.1; waited=$((waited + 1))
+  local shell waited attempt
+  for attempt in 1 2 3 4 5; do
+    setsid dbus-run-session -- dms run >"$out/$name.dms.log" 2>&1 &
+    shell=$!
+    waited=0
+    until grep -q "$ready" "$out/$name.dms.log" || [ $waited -ge 150 ]; do
+      sleep 0.1; waited=$((waited + 1))
+    done
+    # DMS sometimes drops the plugin at startup; start it again.
+    if grep -q "$ready" "$out/$name.dms.log" || [ $attempt = 5 ]; then break; fi
+    kill -- "-$shell" 2>/dev/null || true
+    while pgrep -g "$shell" >/dev/null; do sleep 0.1; done
+    : >"$out/$name.actions"
   done
   sleep 2
   browser-picker "${LINK:-$url}" >"$out/$name.picker.log" 2>&1
@@ -102,54 +109,58 @@ scenario() {
   while pgrep -g "$shell" >/dev/null; do sleep 0.1; done
 }
 
-# FocusWindow logs as "<id>", FocusWorkspace as "ws<id>".
+# FocusWindow logs as "<id>", FocusWorkspace as "ws<id>". Other DMS actions are ignored.
 ids() {
   python3 -c '
 import json, sys
 def fmt(a):
     return str(a["FocusWindow"]["id"]) if "FocusWindow" in a else "ws%d" % a["FocusWorkspace"]["reference"]["Id"]
-print(" ".join(fmt(json.loads(l)) for l in open(sys.argv[1])))' "$1"
+actions = (json.loads(l) for l in open(sys.argv[1]))
+print(" ".join(fmt(a) for a in actions if "FocusWindow" in a or "FocusWorkspace" in a))' "$1"
 }
 
-# Default is Brave 1 (left, distance 1). Down 2, Down 3, Up 2, Enter on 2.
+# Default is Ardia 1 (left, distance 1). Down 2, Down 3, Up 2, Enter on 2.
 scenario confirm fixture.json -k Down -s 300 -k Down -s 300 -k Up -s 300 -k Return
 check "confirm focus sequence" "1 2 3 2 2" "$(ids "$out/confirm.actions")"
-check "confirm brave argv" "$url" "$(cat "$out/brave.log" 2>/dev/null)"
+check "confirm ardia argv" "$url" "$(cat "$out/ardia.log" 2>/dev/null)"
 
 # Up from the default reaches New window; Enter refocuses the source, opens a new window and focuses it.
 scenario new-window fixture.json -k Up -s 300 -k Up -s 300 -k Return
 check "new-window focus sequence" "1 10 10 100" "$(ids "$out/new-window.actions")"
-check "new-window brave argv" "--new-window $url" "$(cat "$out/brave.log" 2>/dev/null)"
+check "new-window ardia argv" "--new-window $url" "$(cat "$out/ardia.log" 2>/dev/null)"
 
 scenario cancel fixture.json -k Down -s 300 -k Escape
 check "cancel focus sequence" "1 2 10" "$(ids "$out/cancel.actions")"
-check "cancel opens nothing" "" "$(cat "$out/brave.log" 2>/dev/null)"
+check "cancel opens nothing" "" "$(cat "$out/ardia.log" 2>/dev/null)"
 
 # Ctrl+C copies the link and closes like cancel.
 PASTE=1 scenario copy fixture.json -k Down -s 300 -M ctrl -k c -m ctrl
 check "copy focus sequence" "1 2 10" "$(ids "$out/copy.actions")"
-check "copy opens nothing" "" "$(cat "$out/brave.log" 2>/dev/null)"
+check "copy opens nothing" "" "$(cat "$out/ardia.log" 2>/dev/null)"
 check "copy clipboard" "$url" "$(cat "$out/copy.clipboard" 2>/dev/null)"
 
 # Nothing focused on an empty workspace: New window is the default and returns to that
 # workspace after previewing a window elsewhere.
 scenario no-source fixture-no-source.json -k Down -s 300 -k Up -s 300 -k Return
 check "no-source focus sequence" "ws1 4 ws1 ws1 100" "$(ids "$out/no-source.actions")"
-check "no-source brave argv" "--new-window $url" "$(cat "$out/brave.log" 2>/dev/null)"
+check "no-source ardia argv" "--new-window $url" "$(cat "$out/ardia.log" 2>/dev/null)"
 
-scenario no-brave fixture-no-brave.json
-check "no-brave focus sequence" "100" "$(ids "$out/no-brave.actions")"
-check "no-brave opens a new window" "--new-window $url" "$(cat "$out/brave.log" 2>/dev/null)"
+scenario no-ardia fixture-no-ardia.json
+check "no-ardia focus sequence" "100" "$(ids "$out/no-ardia.actions")"
+check "no-ardia starts Ardia plainly" "$url" "$(cat "$out/ardia.log" 2>/dev/null)"
 
-# A local file given as a relative path reaches Brave as an absolute path.
+# A local file given as a relative path reaches Ardia as an absolute path.
 touch "$out/doc.pdf"
 LINK=$(realpath --relative-to=. "$out/doc.pdf") scenario file fixture.json -k Return
-check "file brave argv" "$out/doc.pdf" "$(cat "$out/brave.log" 2>/dev/null)"
+check "file ardia argv" "$out/doc.pdf" "$(cat "$out/ardia.log" 2>/dev/null)"
 
-# Without the plugin, `dms ipc call` fails and the link opens in Brave directly.
+LINK="mailto:a@example.com?subject=hi&body=x" scenario mailto fixture.json -k Return
+check "mailto opens Gmail" "https://mail.google.com/mail/?extsrc=mailto&url=mailto%3Aa%40example.com%3Fsubject%3Dhi%26body%3Dx" "$(cat "$out/ardia.log" 2>/dev/null)"
+
+# Without the plugin, `dms ipc call` fails and the link opens in Ardia directly.
 PLUGIN=off scenario no-plugin fixture.json
 check "no-plugin focus sequence" "" "$(ids "$out/no-plugin.actions")"
-check "no-plugin opens the link" "$url" "$(cat "$out/brave.log" 2>/dev/null)"
+check "no-plugin opens the link" "$url" "$(cat "$out/ardia.log" 2>/dev/null)"
 
 echo "artifacts: $out"
 exit $fail

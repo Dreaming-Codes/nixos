@@ -6,7 +6,7 @@
 }: let
   cfg = config.dreaming.programs.pwaApps;
 
-  # A PWA "app": a native browser window (Brave `--app=`) that shares the normal browser profile.
+  # A PWA "app": a native browser window (Ardia `--app=`) that shares the normal browser profile.
   mkPwaApp = {
     name,
     url,
@@ -62,7 +62,7 @@ in {
 
     browser = lib.mkOption {
       type = lib.types.str;
-      default = "brave";
+      default = "ardia";
       description = "Browser command used to open PWA windows (must support --app=).";
     };
 

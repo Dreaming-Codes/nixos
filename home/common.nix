@@ -235,6 +235,11 @@ in {
     /run/current-system/sw/bin/kwriteconfig6 --file kdeglobals --group General --key TerminalService "dev.zellij.Zellij.desktop"
   '';
 
+  # browser-picker focuses the chosen window, so links must open there as a tab.
+  xdg.configFile."ardia/config.json".text = builtins.toJSON {
+    settings.openLinksInLittleArdia = false;
+  };
+
   xdg.terminal-exec = {
     enable = true;
     settings.default = ["dev.zellij.Zellij.desktop"];

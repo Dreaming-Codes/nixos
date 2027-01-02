@@ -14,37 +14,38 @@
   t3code = llmAgents.t3code.override {
     providerPackages = with llmAgents; [claude-code codex opencode2];
   };
-  # Upstream wrapper hard-sets AGENT_BROWSER_EXECUTABLE_PATH to chromium, so wrap the inner binary.
-  agentBrowser = pkgs.runCommand "agent-browser-brave" {nativeBuildInputs = [pkgs.makeBinaryWrapper];} ''
-    makeWrapper ${llmAgents.agent-browser}/bin/.agent-browser-wrapped $out/bin/agent-browser \
-      --set AGENT_BROWSER_EXECUTABLE_PATH ${pkgs.brave}/bin/brave
-  '';
-  # Browser handler: the BrowserWindowPicker DMS plugin asks which Brave window gets the link.
-  # Without DMS or the plugin, the link opens in Brave as usual.
+  # Browser handler: the BrowserWindowPicker DMS plugin asks which Ardia window gets the link.
+  # Without DMS or the plugin, the link opens in Ardia as usual.
   browserPicker = pkgs.symlinkJoin {
     name = "browser-picker";
     paths = [
       (pkgs.writeShellApplication {
         name = "browser-picker";
-        runtimeInputs = [config.programs.dux-shell.package pkgs.coreutils];
+        runtimeInputs = [config.programs.dux-shell.package pkgs.coreutils pkgs.jq];
         text = ''
           target=$1
-          # DMS launches Brave from its own working directory, so local paths must be absolute.
+          # DMS launches Ardia from its own working directory, so local paths must be absolute.
           if [ -e "$target" ]; then
             target=$(realpath -- "$target")
           fi
+          # Ardia drops mailto and webcal links from other apps, even with a registered handler.
+          encode() { jq -rn --arg v "$1" '$v | @uri'; }
+          case "''${target,,}" in
+            mailto:*) target="https://mail.google.com/mail/?extsrc=mailto&url=$(encode "$target")" ;;
+            webcal:*) target="https://calendar.google.com/calendar/r?cid=$(encode "$target")" ;;
+          esac
           # dms ipc call exits 0 even when the target is missing, so check the reply.
           if [ "$(dms ipc call browserWindowPicker open "$target" 2>/dev/null)" != ok ]; then
-            exec brave "$target"
+            exec ardia "$target"
           fi
         '';
       })
       (pkgs.makeDesktopItem {
         name = "browser-picker";
         desktopName = "Browser Window Picker";
-        comment = "Choose which Brave window opens a link or file";
+        comment = "Choose which Ardia window opens a link or file";
         exec = "browser-picker %u";
-        icon = "brave-browser";
+        icon = "ardia";
         noDisplay = true;
         mimeTypes = (import ../../lib/mimes.nix).browserMimes;
       })
@@ -117,7 +118,6 @@ in {
         awscli2
         any-nix-shell
         inputs.nix-alien.packages.${stdenv.hostPlatform.system}.nix-alien
-        agentBrowser
         llmAgents.agent-desktop
         llmAgents.agent-slack
         cliProxyApi
@@ -180,6 +180,7 @@ in {
 
         rustscan
 
+        inputs.ardia.packages.${stdenv.hostPlatform.system}.default
         brave
         browserPicker
 

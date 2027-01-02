@@ -57,6 +57,10 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    ardia = {
+      url = "github:ardia-browser/ardia?dir=packaging/nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     superwhisper = {
       url = "github:superultrainc/superwhisper-linux-releases";
       inputs.nixpkgs.follows = "nixpkgs";
